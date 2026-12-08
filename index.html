@@ -103,6 +103,18 @@ dialog h3{margin:0 0 4px;font-size:20px}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 p{margin:6px 0}
+.topf{padding:10px 0;border-top:1px solid var(--line)}
+.topf:first-child{border-top:0}
+.topf .bar{margin:6px 0 4px;height:8px}
+.neg{color:var(--danger)} .pos{color:var(--accent)}
+.bar>i.over{background:var(--danger)}
+.kpis{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-variant-numeric:tabular-nums}
+.kpis>div{flex:1}.kpis>div:last-child{text-align:right}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.entry:first-child{border-top:0}
+.entry .amt{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.daylabel{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.daylabel:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -170,6 +182,27 @@ p{margin:6px 0}
     </div>
   </section>
 
+  <!-- KASSE -->
+  <section id="tab-kasse" hidden>
+    <div class="card">
+      <div class="row"><button class="sm" id="mPrev" aria-label="Vormonat">‹</button><div class="mid" id="mLabel"></div><button class="sm" id="mNext" aria-label="Nächster Monat">›</button></div>
+      <div class="kpis small">
+        <div><div class="muted">Einnahmen</div><b id="kIn"></b></div>
+        <div><div class="muted">Ausgaben</div><b id="kOut"></b></div>
+        <div><div class="muted">Saldo</div><b id="kSaldo"></b></div>
+      </div>
+      <div class="btns"><button class="primary block" id="addEntry">+ Eintrag</button></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Töpfe</h2><button class="sm" id="editBudgets">Budgets</button></div>
+      <div id="toepfe"></div>
+    </div>
+    <div class="card">
+      <h2>Einträge</h2>
+      <div id="entryList"></div>
+    </div>
+  </section>
+
   <!-- MEHR -->
   <section id="tab-more" hidden>
     <div class="card">
@@ -207,6 +240,7 @@ p{margin:6px 0}
 
 <nav><div class="in">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Übersicht</button>
+  <button data-tab="kasse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a2 2 0 0 1 2 2v2"/><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M16 14.5h2"/></svg>Kasse</button>
   <button data-tab="debts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Schulden</button>
   <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 9 4 4 3-3 5 5"/></svg>Plan</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mehr</button>
@@ -252,8 +286,52 @@ p{margin:6px 0}
   <input id="pAmt" inputmode="decimal" required>
   <label for="pDate">Datum</label>
   <input id="pDate" type="date" required>
+  <div class="hint">Tipp: Zahlungen im Kassenbuch (Topf „Schulden“) landen automatisch auch hier.</div>
   <label for="pNote">Notiz (optional)</label>
   <input id="pNote" placeholder="z. B. Sondertilgung Weihnachtsgeld">
+  <div class="btns">
+    <button value="save" class="primary">Speichern</button>
+    <button value="cancel" formnovalidate>Abbrechen</button>
+  </div>
+</form></dialog>
+
+<!-- Dialog: Kassenbuch-Eintrag -->
+<dialog id="kDlg"><form method="dialog">
+  <h3 id="kDlgTitle">Neuer Eintrag</h3>
+  <div class="seg" id="kTyp" style="margin-top:10px">
+    <button type="button" data-t="aus">Ausgabe</button>
+    <button type="button" data-t="ein">Einnahme</button>
+  </div>
+  <label for="kAmt">Betrag (€)</label>
+  <input id="kAmt" inputmode="decimal" required placeholder="z. B. 12,50">
+  <label for="kWas">Was</label>
+  <input id="kWas" placeholder="z. B. Einkauf Rewe">
+  <label for="kKat">Topf</label>
+  <select id="kKat"></select>
+  <div id="kDebtWrap" hidden>
+    <label for="kDebt">Welche Schuld?</label>
+    <select id="kDebt"></select>
+    <div class="hint">Wird automatisch als Zahlung bei dieser Schuld eingetragen.</div>
+  </div>
+  <label for="kKonto">Konto</label>
+  <select id="kKonto"></select>
+  <label for="kDate">Datum</label>
+  <input id="kDate" type="date" required>
+  <div class="btns">
+    <button value="save" class="primary">Speichern</button>
+    <button value="cancel" formnovalidate>Abbrechen</button>
+    <button value="delete" class="danger" id="kDel" formnovalidate>Löschen</button>
+  </div>
+</form></dialog>
+
+<!-- Dialog: Budgets -->
+<dialog id="bDlg"><form method="dialog">
+  <h3 id="bDlgTitle">Budgets</h3>
+  <p class="muted small">Wie viel darf in diesem Monat in jeden Topf? Leer = kein Budget.</p>
+  <div id="bInputs"></div>
+  <button type="button" class="sm" id="bCopy" style="margin-top:12px">Vom Vormonat übernehmen</button>
+  <label for="bNew">Neuen Topf anlegen</label>
+  <div class="row"><input id="bNew" placeholder="z. B. Drogerie"><button type="button" class="sm" id="bNewBtn">+</button></div>
   <div class="btns">
     <button value="save" class="primary">Speichern</button>
     <button value="cancel" formnovalidate>Abbrechen</button>
@@ -308,6 +386,7 @@ const blank = () => ({
   version:1, debts:[], payments:[],
   notgroschen:{aktuell:0, ziel:1000},
   plan:{methode:'schneeball', extra:0},
+  kasse:{kategorien:['Essen','Tanken','Abos','Geschenke','Fixkosten','Schulden','Sonstiges'], konten:['Sparda','N26','Bar','PayPal','?'], budgets:{}, eintraege:[]},
   meta:{created:new Date().toISOString(), lastExport:null}
 });
 let S = load();
@@ -320,6 +399,7 @@ function migrate(d){
   return {...b, ...d,
     notgroschen:{...b.notgroschen, ...(d.notgroschen||{})},
     plan:{...b.plan, ...(d.plan||{})},
+    kasse:{...b.kasse, ...(d.kasse||{})},
     meta:{...b.meta, ...(d.meta||{})},
     debts:Array.isArray(d.debts)?d.debts:[], payments:Array.isArray(d.payments)?d.payments:[]};
 }
@@ -379,7 +459,7 @@ function currentStep(){
 
 // ---------- Render ----------
 function render(){
-  renderHome(); renderDebts(); renderPlan(); renderMore();
+  renderHome(); renderDebts(); renderPlan(); renderMore(); renderKasse();
 }
 function pct(a,b){ return b>0 ? Math.max(0,Math.min(100,a/b*100)) : 0; }
 
@@ -483,7 +563,7 @@ function renderMore(){
 }
 
 // ---------- Navigation ----------
-const TITLES = {home:['Übersicht','Dein Weg zur Schuldenfreiheit'],debts:['Schulden','Alles auf einen Blick'],plan:['Plan','Wann bist du schuldenfrei?'],more:['Mehr','Notgroschen, Backup & Claude']};
+const TITLES = {home:['Übersicht','Dein Weg zur Schuldenfreiheit'],kasse:['Kassenbuch','Jede Ausgabe sofort eintragen'],debts:['Schulden','Alles auf einen Blick'],plan:['Plan','Wann bist du schuldenfrei?'],more:['Mehr','Notgroschen, Backup & Claude']};
 function go(tab){
   for (const t of Object.keys(TITLES)) $('#tab-'+t).hidden = t!==tab;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -495,7 +575,8 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 
 // Delegierte Klicks
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-pay],[data-edit],[data-delpay],[data-go]'); if(!t) return;
+  const t=e.target.closest('[data-pay],[data-edit],[data-delpay],[data-go],[data-editk]'); if(!t) return;
+  if (t.dataset.editk){ openEntry(t.dataset.editk); return; }
   if (t.dataset.go){ e.preventDefault(); go(t.dataset.go); }
   else if (t.dataset.pay) openPay(t.dataset.pay);
   else if (t.dataset.edit) openDebt(t.dataset.edit);
@@ -558,8 +639,135 @@ function delPay(id){
   const p=S.payments.find(x=>x.id===id); if(!p) return;
   if (!confirm(`Zahlung über ${fmt(p.betrag)} löschen? Der Betrag wird der Schuld wieder zugerechnet.`)) return;
   const d=S.debts.find(x=>x.id===p.debtId); if (d) d.saldo=round2(d.saldo+p.betrag);
-  S.payments=S.payments.filter(x=>x.id!==id); save();
+  S.payments=S.payments.filter(x=>x.id!==id);
+  S.kasse.eintraege=S.kasse.eintraege.filter(e=>e.paymentId!==id);
+  save();
 }
+
+// ---------- Kassenbuch ----------
+let curMonth = today().slice(0,7);
+const K = () => S.kasse;
+const monthEntries = m => K().eintraege.filter(e => (e.datum||'').startsWith(m));
+const sum = a => a.reduce((x,e)=>x+e.betrag,0);
+function shiftMonth(m,n){ const [y,mo]=m.split('-').map(Number); const d=new Date(y,mo-1+n,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function topfStats(m){
+  const b=K().budgets[m]||{}, es=monthEntries(m);
+  const kats=[...K().kategorien, ...new Set(es.map(e=>e.kategorie).filter(k=>!K().kategorien.includes(k)))];
+  return kats.map(k=>{
+    const aus=sum(es.filter(e=>e.kategorie===k&&e.typ==='aus')), ein=sum(es.filter(e=>e.kategorie===k&&e.typ==='ein'));
+    const budget=b[k]||0; return {k,budget,aus,ein,rest:budget-aus+ein};
+  }).filter(t=>t.budget||t.aus||t.ein);
+}
+function prevBudgetMonth(m){ return Object.keys(K().budgets).filter(x=>x<m && Object.keys(K().budgets[x]).length).sort().pop(); }
+
+function renderKasse(){
+  const m=curMonth, es=monthEntries(m);
+  $('#mLabel').textContent = monFmt.format(new Date(m+'-01T12:00'));
+  const ein=sum(es.filter(e=>e.typ==='ein')), aus=sum(es.filter(e=>e.typ==='aus'));
+  $('#kIn').textContent=fmt(ein); $('#kOut').textContent=fmt(aus);
+  $('#kSaldo').textContent=fmt(ein-aus); $('#kSaldo').className = ein-aus<0?'neg':'';
+  const ts=topfStats(m), hasBudget=Object.keys(K().budgets[m]||{}).length>0;
+  let h = ts.map(t=>{
+    const used=t.aus-t.ein, over=t.budget>0 && used>t.budget+0.005;
+    return `<div class="topf"><div class="row"><b>${esc(t.k)}</b><span class="${t.rest<-0.005?'neg':''}" style="font-weight:650">${t.budget?fmt(t.rest)+' übrig':fmt(-used)}</span></div>
+      ${t.budget?`<div class="bar"><i class="${over?'over':''}" style="width:${pct(used,t.budget)}%"></i></div><div class="small muted">${fmt(Math.max(0,used))} von ${fmt(t.budget)} ausgegeben${t.ein?` · ${fmt(t.ein)} rein`:''}</div>`:'<div class="small muted">ohne Budget</div>'}</div>`;
+  }).join('');
+  if (!hasBudget){
+    const pm=prevBudgetMonth(m);
+    h = `<p class="small muted">Für diesen Monat sind noch keine Budgets festgelegt.</p>${pm?`<button class="sm" id="quickCopy">Budgets aus ${esc(monFmt.format(new Date(pm+'-01T12:00')))} übernehmen</button>`:''}` + h;
+  }
+  $('#toepfe').innerHTML = h || '<div class="empty">Noch nichts eingetragen.</div>';
+  const qc=$('#quickCopy'); if (qc) qc.onclick=()=>{ K().budgets[m]={...K().budgets[prevBudgetMonth(m)]}; save(); toast('Budgets übernommen'); };
+
+  const sorted=[...es].sort((a,b)=>b.datum.localeCompare(a.datum)||(b.created||'').localeCompare(a.created||''));
+  let last='', out='';
+  for (const e of sorted){
+    if (e.datum!==last){ out+=`<div class="daylabel">${dayFmt.format(new Date(e.datum+'T12:00'))}</div>`; last=e.datum; }
+    out+=`<div class="entry" data-editk="${e.id}"><div><div>${esc(e.was||e.kategorie)}</div><div class="small muted">${esc(e.kategorie)}${e.konto?' · '+esc(e.konto):''}${e.paymentId?' · als Zahlung gebucht':''}</div></div>
+      <div class="amt ${e.typ==='ein'?'pos':''}">${e.typ==='ein'?'+':'−'}${fmt(e.betrag)}</div></div>`;
+  }
+  $('#entryList').innerHTML = out || '<div class="empty">Keine Einträge in diesem Monat.</div>';
+}
+$('#mPrev').addEventListener('click',()=>{curMonth=shiftMonth(curMonth,-1); renderKasse();});
+$('#mNext').addEventListener('click',()=>{curMonth=shiftMonth(curMonth,1); renderKasse();});
+
+// Eintrag-Dialog
+let kEditId=null, kTyp='aus';
+function setTyp(t){ kTyp=t; document.querySelectorAll('#kTyp button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); updDebtWrap(); }
+function updDebtWrap(){ $('#kDebtWrap').hidden = !(kTyp==='aus' && $('#kKat').value==='Schulden' && S.debts.length); }
+document.querySelectorAll('#kTyp button').forEach(b=>b.addEventListener('click',()=>setTyp(b.dataset.t)));
+$('#kKat').addEventListener('change',updDebtWrap);
+function fillSelect(sel, items, val){ sel.innerHTML=items.map(i=>`<option value="${esc(i.v??i)}">${esc(i.l??i)}</option>`).join(''); if(val!=null) sel.value=val; }
+function openEntry(id){
+  kEditId=id||null; const e=K().eintraege.find(x=>x.id===id);
+  $('#kDlgTitle').textContent = e?'Eintrag bearbeiten':'Neuer Eintrag';
+  $('#kDel').hidden=!e;
+  const kats=[...K().kategorien]; if (e && !kats.includes(e.kategorie)) kats.push(e.kategorie);
+  fillSelect($('#kKat'), kats, e?.kategorie||'Essen');
+  fillSelect($('#kKonto'), K().konten, e?.konto||K().konten[0]);
+  const linked = e?.paymentId ? S.payments.find(p=>p.id===e.paymentId)?.debtId : null;
+  fillSelect($('#kDebt'), [{v:'',l:'– keine Zahlung buchen –'}, ...orderDebts(S.debts.filter(d=>d.saldo>0.005||d.id===linked),S.plan.methode).map(d=>({v:d.id,l:`${d.name} (${fmt(d.saldo)})`}))], linked||'');
+  $('#kAmt').value=e?numStr(e.betrag):''; $('#kWas').value=e?.was||'';
+  const td=today(); $('#kDate').value = e?.datum || (td.startsWith(curMonth)?td:curMonth+'-01');
+  setTyp(e?.typ||'aus');
+  $('#kDlg').showModal();
+}
+function unlinkPayment(e){
+  if (!e?.paymentId) return;
+  const p=S.payments.find(x=>x.id===e.paymentId);
+  if (p){ const d=S.debts.find(x=>x.id===p.debtId); if(d) d.saldo=round2(d.saldo+p.betrag); S.payments=S.payments.filter(x=>x.id!==p.id); }
+  delete e.paymentId;
+}
+$('#addEntry').addEventListener('click',()=>openEntry(null));
+$('#kDlg').addEventListener('close',()=>{
+  const v=$('#kDlg').returnValue, e=K().eintraege.find(x=>x.id===kEditId);
+  if (v==='delete' && e){
+    if (!confirm(`Eintrag über ${fmt(e.betrag)} löschen?${e.paymentId?' Die zugehörige Schuldenzahlung wird ebenfalls gelöscht.':''}`)) return;
+    unlinkPayment(e); K().eintraege=K().eintraege.filter(x=>x!==e); save(); toast('Gelöscht'); return;
+  }
+  if (v!=='save') return;
+  const amt=num($('#kAmt').value); if (isNaN(amt)||amt<=0){ toast('Bitte gültigen Betrag eingeben'); return; }
+  const data={typ:kTyp, betrag:round2(amt), was:$('#kWas').value.trim(), kategorie:$('#kKat').value, konto:$('#kKonto').value, datum:$('#kDate').value||today()};
+  let entry=e;
+  if (entry){ unlinkPayment(entry); Object.assign(entry,data); }
+  else { entry={id:uid(), created:new Date().toISOString(), ...data}; K().eintraege.push(entry); }
+  let msg='Eingetragen';
+  const debtId=$('#kDebt').value;
+  if (data.typ==='aus' && data.kategorie==='Schulden' && debtId){
+    const d=S.debts.find(x=>x.id===debtId);
+    if (d){
+      const pid=uid(); const before=d.saldo;
+      S.payments.push({id:pid, debtId:d.id, betrag:data.betrag, datum:data.datum, notiz:data.was||'aus Kassenbuch'});
+      d.saldo=round2(Math.max(0,d.saldo-data.betrag)); entry.paymentId=pid;
+      msg = before>0.005 && d.saldo<=0.005 ? `🎉 ${d.name} ist abbezahlt!` : `Eingetragen, ${d.name}: noch ${fmt(d.saldo)}`;
+    }
+  }
+  curMonth=data.datum.slice(0,7);
+  save(); toast(msg);
+});
+
+// Budget-Dialog
+function budgetInputs(vals){
+  $('#bInputs').innerHTML = K().kategorien.map((k,i)=>`<label for="b_${i}">${esc(k)}</label><input id="b_${i}" inputmode="decimal" value="${vals[k]?numStr(vals[k]):''}">`).join('');
+}
+$('#editBudgets').addEventListener('click',()=>{
+  $('#bDlgTitle').textContent='Budgets ' + monFmt.format(new Date(curMonth+'-01T12:00'));
+  budgetInputs(K().budgets[curMonth]||{}); $('#bNew').value='';
+  $('#bCopy').hidden=!prevBudgetMonth(curMonth);
+  $('#bDlg').showModal();
+});
+function readBudgetInputs(){ const o={}; K().kategorien.forEach((k,i)=>{ const el=$('#b_'+i); const v=el?num(el.value):NaN; if(!isNaN(v)&&v>0) o[k]=round2(v); }); return o; }
+$('#bCopy').addEventListener('click',()=>budgetInputs(K().budgets[prevBudgetMonth(curMonth)]||{}));
+$('#bNewBtn').addEventListener('click',()=>{
+  const n=$('#bNew').value.trim(); if(!n) return;
+  const cur=readBudgetInputs();
+  if (!K().kategorien.includes(n)) K().kategorien.push(n);
+  budgetInputs(cur); $('#bNew').value=''; toast(`Topf „${n}“ angelegt`);
+});
+$('#bDlg').addEventListener('close',()=>{
+  if ($('#bDlg').returnValue!=='save'){ save(); return; }
+  K().budgets[curMonth]=readBudgetInputs(); save(); toast('Budgets gespeichert');
+});
 
 // ---------- Plan ----------
 document.querySelectorAll('#methodSeg button').forEach(b=>b.addEventListener('click',()=>{S.plan.methode=b.dataset.m; save();}));
@@ -614,6 +822,13 @@ function claudeText(){
   for (const d of orderDebts(S.debts,S.plan.methode)) L.push(`- ${d.name} (${d.art}): ${fmt(d.saldo)} offen von ${fmt(Math.max(d.ursprung||0,d.saldo))}, ${numStr(d.zins||0)} % Zins, Mindestrate ${fmt(d.mindestrate||0)}${d.status?`, Status: ${d.status}`:''}${d.saldo<=0.005?' – BEZAHLT':''}${d.notiz?`\n    Notiz: ${d.notiz}`:''}`);
   L.push('',`Plan: ${S.plan.methode==='lawine'?'Lawine':'Schneeball'}, Extra ${fmt(S.plan.extra||0)}/Monat`);
   if (active().length) L.push(sim.ok?`Prognose: schuldenfrei ${monFmt.format(addMonths(sim.months))} (${sim.months} Monate), ca. ${fmt0(sim.interest)} Zinsen`:'Prognose: nicht absehbar mit aktuellen Raten');
+  const km=today().slice(0,7), kes=monthEntries(km);
+  if (kes.length || K().budgets[km]){
+    L.push('',`Kassenbuch ${monFmt.format(new Date(km+'-01T12:00'))}: Einnahmen ${fmt(sum(kes.filter(e=>e.typ==='ein')))}, Ausgaben ${fmt(sum(kes.filter(e=>e.typ==='aus')))}`);
+    for (const t of topfStats(km)) L.push(`- Topf ${t.k}: ${t.budget?`Budget ${fmt(t.budget)}, `:''}ausgegeben ${fmt(t.aus)}${t.ein?`, rein ${fmt(t.ein)}`:''}${t.budget?`, Rest ${fmt(t.rest)}`:''}`);
+    const ke=[...kes].sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,15);
+    if (ke.length){ L.push('Letzte Einträge:'); for (const e of ke) L.push(`- ${dayFmt.format(new Date(e.datum+'T12:00'))}: ${e.typ==='ein'?'+':'-'}${fmt(e.betrag)} ${e.was||''} [${e.kategorie}${e.konto?', '+e.konto:''}]`); }
+  }
   const pays=[...S.payments].sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,10);
   if (pays.length){ L.push('','Letzte Zahlungen:'); for(const p of pays){const d=S.debts.find(x=>x.id===p.debtId); L.push(`- ${dayFmt.format(new Date(p.datum))}: ${fmt(p.betrag)} an ${d?d.name:'?'}${p.notiz?' ('+p.notiz+')':''}`);} }
   return L.join('\n');
