@@ -253,7 +253,7 @@ p{margin:6px 0}
       <div class="bar"><i id="ngBar" style="width:0"></i></div>
       <p class="muted small">Ein kleines Polster, damit eine kaputte Waschmaschine nicht gleich neue Schulden bedeutet.</p>
     </div>
-    <div class="card">
+    <div class="card" id="claudeCard" hidden>
       <h2>Mit Claude besprechen</h2>
       <p class="small">Kopiert deinen aktuellen Stand als Text. Füge ihn im Chat mit Claude ein, um gemeinsam drüberzuschauen.</p>
       <button class="primary block" id="copyClaude">Für Claude kopieren</button>
@@ -663,7 +663,7 @@ function renderMore(){
 }
 
 // ---------- Navigation ----------
-const TITLES = {home:['Übersicht','Dein Weg zur Schuldenfreiheit'],kasse:['Mein Monat','Budget planen, Ausgaben erfassen'],debts:['Schulden','Alles auf einen Blick'],plan:['Plan','Wann bist du schuldenfrei?'],more:['Mehr','Notgroschen, Backup & Claude']};
+const TITLES = {home:['Übersicht','Dein Weg zur Schuldenfreiheit'],kasse:['Mein Monat','Budget planen, Ausgaben erfassen'],debts:['Schulden','Alles auf einen Blick'],plan:['Plan','Wann bist du schuldenfrei?'],more:['Mehr','Notgroschen & Backup']};
 function go(tab){
   for (const t of Object.keys(TITLES)) $('#tab-'+t).hidden = t!==tab;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -1106,6 +1106,19 @@ $('#copyClaude').addEventListener('click',async()=>{
     try{ document.execCommand('copy'); toast('Kopiert'); }catch(_){ toast('Kopieren nicht möglich'); } ta.remove();
   }
 });
+
+// Karte nur auf dem eigenen Gerät: auf "Mehr" 5x schnell auf die Überschrift tippen (schaltet an/aus)
+const showClaude=()=>{ try{ $('#claudeCard').hidden=localStorage.getItem('sf_claude')!=='1'; }catch(e){} };
+let taps=0, tapT;
+$('#title').addEventListener('click',()=>{
+  if ($('#tab-more').hidden) return;
+  clearTimeout(tapT); tapT=setTimeout(()=>taps=0,1500);
+  if (++taps<5) return;
+  taps=0;
+  try{ localStorage.setItem('sf_claude',$('#claudeCard').hidden?'1':'0'); }catch(e){}
+  showClaude();
+});
+showClaude();
 
 // ---------- Löschen ----------
 $('#wipeBtn').addEventListener('click',()=>{
