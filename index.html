@@ -65,6 +65,7 @@ section[hidden]{display:none}
 .debt{padding:14px 0;border-top:1px solid var(--line)}
 .debt:first-of-type{border-top:0;padding-top:4px}
 .debt .name{font-weight:650}
+.debt-head{display:block;width:100%;background:none;color:inherit;border:0;border-radius:0;padding:0;text-align:left;font-weight:400;min-height:44px}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:2px}
 .tag.st{background:var(--bar-bg);color:var(--muted)}
 .tag.st-r{background:var(--warn-soft);color:var(--warn)}
@@ -161,11 +162,12 @@ p{margin:6px 0}
   <!-- SCHULDEN -->
   <section id="tab-debts" hidden>
     <div class="card">
+      <button class="primary block" id="addDebt">+ Neue Schuld</button>
+      <input id="debtSearch" type="search" placeholder="Schuld suchen …" aria-label="Schuld suchen" autocomplete="off" style="margin:10px 0 6px">
       <div id="debtList"></div>
-      <div class="btns"><button class="primary block" id="addDebt">+ Schuld hinzufügen</button></div>
     </div>
     <div class="card">
-      <h2>Letzte Zahlungen</h2>
+      <h2>Letzte Buchungen</h2>
       <div id="payList"></div>
     </div>
   </section>
@@ -318,6 +320,22 @@ p{margin:6px 0}
   </div>
 </form></dialog>
 
+<!-- Dialog: Schuld ist gewachsen -->
+<dialog id="moreDlg"><form method="dialog">
+  <h3>Schulden dazugekommen</h3>
+  <p class="muted small" id="moreFor"></p>
+  <label for="mAmt">Betrag (€)</label>
+  <input id="mAmt" inputmode="decimal" required>
+  <label for="mDate">Datum</label>
+  <input id="mDate" type="date" required>
+  <label for="mNote">Notiz (optional)</label>
+  <input id="mNote" placeholder="z. B. Mahngebühr, neue Bestellung">
+  <div class="btns">
+    <button value="save" class="primary">Speichern</button>
+    <button value="cancel" formnovalidate>Abbrechen</button>
+  </div>
+</form></dialog>
+
 <!-- Dialog: Zahlung -->
 <dialog id="payDlg"><form method="dialog" id="payForm">
   <h3>Zahlung erfassen</h3>
@@ -449,7 +467,7 @@ const numStr = n => (n==null||isNaN(n)) ? '' : String(n).replace('.',',');
 
 // ---------- Daten ----------
 const blank = () => ({
-  version:1, debts:[], payments:[],
+  version:1, debts:[], payments:[], zugaenge:[],
   notgroschen:{aktuell:0, ziel:1000},
   plan:{methode:'schneeball', extra:0},
   budget:{},
@@ -469,7 +487,8 @@ function migrate(d){
     kasse:{...b.kasse, ...(d.kasse||{})},
     budget:legacyBudgets(d),
     meta:{...b.meta, ...(d.meta||{})},
-    debts:Array.isArray(d.debts)?d.debts:[], payments:Array.isArray(d.payments)?d.payments:[]};
+    debts:Array.isArray(d.debts)?d.debts:[], payments:Array.isArray(d.payments)?d.payments:[],
+    zugaenge:Array.isArray(d.zugaenge)?d.zugaenge:[]};
 }
 function legacyBudgets(d){
   const out={...(d.budget||{})};
@@ -587,27 +606,32 @@ function renderHome(){
     ? `<div class="notice">${last?'Dein letztes Backup ist über 30 Tage alt.':'Du hast noch kein Backup gemacht.'} <a href="#" data-go="more" style="color:inherit;font-weight:700">Jetzt sichern</a></div>` : '';
 }
 
+let openDebtId=null;
 function renderDebts(){
   const list = $('#debtList');
+  const q = $('#debtSearch').value.trim().toLowerCase();
+  $('#debtSearch').hidden = !S.debts.length;
   if (!S.debts.length){ list.innerHTML = '<div class="empty">Noch keine Schulden eingetragen.</div>'; }
   else {
-    const ord = orderDebts(S.debts, S.plan.methode);
+    const ord = orderDebts(S.debts, S.plan.methode)
+      .filter(d => !q || `${d.name} ${d.notiz||''}`.toLowerCase().includes(q));
     const focusId = orderDebts(active(),S.plan.methode)[0]?.id;
-    list.innerHTML = ord.map(d=>{
-      const o=Math.max(d.ursprung||0,d.saldo), paid=d.saldo<=0.005;
+    list.innerHTML = ord.length ? ord.map(d=>{
+      const o=Math.max(d.ursprung||0,d.saldo), paid=d.saldo<=0.005, open=d.id===openDebtId;
       return `<div class="debt">
-        <div class="row"><div><span class="name">${esc(d.name)}</span>${paid?'<span class="tag paid">bezahlt</span>':d.id===focusId?'<span class="tag">Fokus</span>':''}${!paid&&d.status&&d.status!=='läuft'?`<span class="tag st${d.status==='Rückstand'?' st-r':''}">${esc(d.status)}</span>`:''}
-          <div class="small muted">${esc(d.art||'')}${d.zins?` · ${numStr(d.zins)} %`:''}${d.mindestrate?` · ${fmt0(d.mindestrate)}/Monat`:''}</div></div>
-          <div class="mid" style="font-variant-numeric:tabular-nums">${fmt(Math.max(0,d.saldo))}</div></div>
+        <button type="button" class="debt-head" data-toggle="${d.id}" aria-expanded="${open}">
+          <span class="row"><span><span class="name">${esc(d.name)}</span>${paid?'<span class="tag paid">bezahlt</span>':d.id===focusId?'<span class="tag">Fokus</span>':''}${!paid&&d.status&&d.status!=='läuft'?`<span class="tag st${d.status==='Rückstand'?' st-r':''}">${esc(d.status)}</span>`:''}</span>
+          <span class="mid" style="white-space:nowrap;font-variant-numeric:tabular-nums">${fmt(Math.max(0,d.saldo))} <span class="muted">${open?'▴':'▾'}</span></span></span></button>
+        ${open?`<div class="small muted">${esc(d.art||'')}${d.zins?` · ${numStr(d.zins)} %`:''}${d.mindestrate?` · ${fmt0(d.mindestrate)}/Monat`:''}</div>
         <div class="bar"><i style="width:${pct(o-d.saldo,o)}%"></i></div>${d.notiz?`<div class="note">${esc(d.notiz)}</div>`:''}
-        <div class="btns">${paid?'':`<button class="primary sm" data-pay="${d.id}">Zahlung</button>`}<button class="sm" data-edit="${d.id}">Bearbeiten</button></div>
-      </div>`;}).join('');
+        <div class="btns">${paid?'':`<button class="primary sm" data-pay="${d.id}">Bezahlt</button>`}<button class="sm" data-more="${d.id}">Dazugekommen</button><button class="sm" data-edit="${d.id}">Bearbeiten</button></div>`:''}
+      </div>`;}).join('') : '<div class="empty">Keine Schuld gefunden.</div>';
   }
-  const pays = [...S.payments].sort((a,b)=>b.datum.localeCompare(a.datum)||b.id.localeCompare(a.id)).slice(0,30);
+  const pays = [...S.payments, ...S.zugaenge.map(z=>({...z, plus:true}))].sort((a,b)=>b.datum.localeCompare(a.datum)||b.id.localeCompare(a.id)).slice(0,30);
   $('#payList').innerHTML = pays.length ? pays.map(p=>{
     const d=S.debts.find(x=>x.id===p.debtId);
-    return `<div class="pay"><div><b>${fmt(p.betrag)}</b> · ${esc(d?d.name:'(gelöscht)')}<div class="small muted">${dayFmt.format(new Date(p.datum))}${p.notiz?' · '+esc(p.notiz):''}</div></div><button class="x" data-delpay="${p.id}" aria-label="Zahlung löschen">×</button></div>`;
-  }).join('') : '<div class="empty">Noch keine Zahlungen erfasst.</div>';
+    return `<div class="pay"><div><b>${p.plus?'+ ':'− '}${fmt(p.betrag)}</b> · ${esc(d?d.name:'(gelöscht)')}<div class="small muted">${dayFmt.format(new Date(p.datum))}${p.notiz?' · '+esc(p.notiz):''}</div></div><button class="x" ${p.plus?'data-delmore':'data-delpay'}="${p.id}" aria-label="Buchung löschen">×</button></div>`;
+  }).join('') : '<div class="empty">Noch keine Buchungen.</div>';
 }
 
 function renderPlan(){
@@ -651,13 +675,16 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 
 // Delegierte Klicks
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-pay],[data-edit],[data-delpay],[data-go],[data-editk],[data-chkp],[data-chke],[data-editp],[data-edite]'); if(!t) return;
+  const t=e.target.closest('[data-toggle],[data-more],[data-delmore],[data-pay],[data-edit],[data-delpay],[data-go],[data-editk],[data-chkp],[data-chke],[data-editp],[data-edite]'); if(!t) return;
   if (t.dataset.editk){ openEntry(t.dataset.editk); return; }
   if (t.dataset.chkp){ togglePosten(t.dataset.chkp); return; }
   if (t.dataset.chke){ toggleEin(t.dataset.chke); return; }
   if (t.dataset.editp){ openPosten(t.dataset.editp); return; }
   if (t.dataset.edite){ openEin(t.dataset.edite); return; }
   if (t.dataset.go){ e.preventDefault(); go(t.dataset.go); }
+  else if (t.dataset.toggle){ openDebtId = openDebtId===t.dataset.toggle ? null : t.dataset.toggle; renderDebts(); }
+  else if (t.dataset.more) openMore(t.dataset.more);
+  else if (t.dataset.delmore) delMore(t.dataset.delmore);
   else if (t.dataset.pay) openPay(t.dataset.pay);
   else if (t.dataset.edit) openDebt(t.dataset.edit);
   else if (t.dataset.delpay) delPay(t.dataset.delpay);
@@ -681,7 +708,7 @@ $('#debtDlg').addEventListener('close',()=>{
   if (v==='delete' && editId){
     const d=S.debts.find(x=>x.id===editId);
     if (confirm(`„${d.name}“ und alle zugehörigen Zahlungen löschen?`)){
-      S.debts=S.debts.filter(x=>x.id!==editId); S.payments=S.payments.filter(p=>p.debtId!==editId); save(); toast('Gelöscht');
+      S.debts=S.debts.filter(x=>x.id!==editId); S.payments=S.payments.filter(p=>p.debtId!==editId); S.zugaenge=S.zugaenge.filter(z=>z.debtId!==editId); save(); toast('Gelöscht');
     }
     return;
   }
@@ -704,6 +731,7 @@ function openPay(id){
   payId=id; const d=S.debts.find(x=>x.id===id);
   $('#payFor').textContent=`${d.name} · noch ${fmt(d.saldo)}`;
   $('#pAmt').value=d.mindestrate?numStr(d.mindestrate):''; $('#pDate').value=today(); $('#pNote').value='';
+  $('#payDlg').returnValue='';
   $('#payDlg').showModal();
 }
 $('#payDlg').addEventListener('close',()=>{
@@ -724,6 +752,34 @@ function delPay(id){
   for (const b of Object.values(S.budget||{})) for (const po of b.posten) if (po.paymentId===id) delete po.paymentId;
   save();
 }
+
+// ---------- Schuld ist gewachsen ----------
+let moreId=null;
+function openMore(id){
+  moreId=id; const d=S.debts.find(x=>x.id===id);
+  $('#moreFor').textContent=`${d.name} · aktuell ${fmt(d.saldo)}`;
+  $('#mAmt').value=''; $('#mDate').value=today(); $('#mNote').value='';
+  $('#moreDlg').returnValue='';
+  $('#moreDlg').showModal();
+}
+$('#moreDlg').addEventListener('close',()=>{
+  if ($('#moreDlg').returnValue!=='save') return;
+  const amt=num($('#mAmt').value); if (isNaN(amt)||amt<=0){ toast('Bitte gültigen Betrag eingeben'); return; }
+  const d=S.debts.find(x=>x.id===moreId); if(!d) return;
+  d.ursprung=round2(Math.max(d.ursprung||0,d.saldo)+amt); d.saldo=round2(d.saldo+amt);
+  if (d.status==='erledigt') d.status='läuft';
+  S.zugaenge.push({id:uid(), debtId:d.id, betrag:round2(amt), datum:$('#mDate').value||today(), notiz:$('#mNote').value.trim()});
+  save(); toast(`Dazugebucht, jetzt ${fmt(d.saldo)}`);
+});
+function delMore(id){
+  const z=S.zugaenge.find(x=>x.id===id); if(!z) return;
+  if (!confirm(`Buchung über ${fmt(z.betrag)} löschen? Der Betrag wird wieder von der Schuld abgezogen.`)) return;
+  const d=S.debts.find(x=>x.id===z.debtId);
+  if (d){ d.saldo=round2(Math.max(0,d.saldo-z.betrag)); d.ursprung=round2(Math.max(d.saldo,(d.ursprung||0)-z.betrag)); }
+  S.zugaenge=S.zugaenge.filter(x=>x.id!==id);
+  save();
+}
+$('#debtSearch').addEventListener('input',renderDebts);
 
 // ---------- Kassenbuch ----------
 let curMonth = today().slice(0,7);
