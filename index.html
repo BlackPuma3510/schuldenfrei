@@ -123,6 +123,11 @@ p{margin:6px 0}
 .chk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 .big.pos{color:var(--accent)} .big.neg{color:var(--danger)}
 .linkrow{cursor:pointer}
+.report{margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);
+  font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.status{font-size:14px;font-weight:600;color:var(--accent)}
+.status:not(:empty){margin-top:10px}
+.status.err{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -276,6 +281,11 @@ p{margin:6px 0}
       <p class="small"><b>Android (Chrome):</b> Oben rechts auf das Menü <b>⋮</b> tippen, dann <b>Zum Startbildschirm hinzufügen</b> oder <b>App installieren</b> wählen.</p>
       <p class="small">Danach öffnet sich Schuldenfrei wie eine eigene App, auch offline.</p>
       <p class="muted small">Schon Daten im Browser eingetragen? Auf dem iPhone startet die installierte App leer. Exportiere vorher ein Backup und importiere es danach in der App.</p>
+    </div>
+    <div class="card">
+      <h2>Hilfe</h2>
+      <p class="small">Etwas klappt nicht? Erstelle einen Bericht und schick ihn an Jonathan. Die App sendet nichts von selbst.</p>
+      <button class="block" id="bugBtn">Fehler melden</button>
     </div>
     <div class="card">
       <h2>Gefahrenzone</h2>
@@ -441,8 +451,119 @@ p{margin:6px 0}
   </div>
 </form></dialog>
 
+<!-- Dialog: Fehler melden -->
+<dialog id="bugDlg" aria-labelledby="bugTitle"><form method="dialog">
+  <h3 id="bugTitle">Fehler melden</h3>
+  <label for="bugText">Was wolltest du tun, und was ist passiert?</label>
+  <textarea id="bugText" rows="4" aria-describedby="bugHint"></textarea>
+  <div class="hint" id="bugHint" style="font-size:13px">Bitte keine Beträge oder Namen eintragen.</div>
+  <label id="bugPrevLabel">Das steht im Bericht</label>
+  <pre class="report" id="bugPreview" role="region" aria-labelledby="bugPrevLabel"></pre>
+  <div class="status" id="bugStatus" role="status"></div>
+  <div class="btns">
+    <button type="button" class="primary" id="bugCopy">Bericht kopieren</button>
+    <button value="cancel">Schließen</button>
+  </div>
+</form></dialog>
+
 <div class="toast" id="toast"></div>
 
+<script>
+// ---------- Fehler melden ----------
+// Bewusst ein eigener Block: kein Zugriff auf die gespeicherten Daten, keine Netzwerkanfrage,
+// und er funktioniert auch dann, wenn das App-Skript darunter abbricht.
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+// Technische Fehler nur im Arbeitsspeicher. Nie den Meldungstext übernehmen, er kann Eingaben enthalten.
+const errors = [];
+const errType = x => { try { const n = x.name; if (typeof n==='string' && /^[A-Za-z]{1,40}$/.test(n)) return n; } catch(e){} return 'Unbekannt'; };
+function fileName(url){
+  try {
+    const u = new URL(url);
+    return u.origin===location.origin ? u.pathname.split('/').pop()||'index.html' : 'extern';
+  } catch(e){ return 'unbekannt'; }
+}
+function remember(type, url, line, col){
+  errors.push(`${type} · ${fileName(url)} · Zeile ${line||'?'}, Spalte ${col||'?'}`);
+  if (errors.length>5) errors.shift();
+}
+// Bei Promises steht die Stelle nur im Stack. Der Meldungstext darin wird vorher entfernt.
+function stackPos(err){
+  try {
+    const m = String(err.stack).replace(String(err.message),'').match(/(https?:\/\/[^\s()]+?):(\d+):(\d+)/);
+    if (m) return m.slice(1);
+  } catch(e){}
+  return [];
+}
+window.addEventListener('error', e => remember(errType(e.error), e.filename, e.lineno, e.colno));
+window.addEventListener('unhandledrejection', e => remember(errType(e.reason), ...stackPos(e.reason)));
+
+// Der Knopf liegt unter "Mehr". Deshalb zusätzlich die Ansicht davor merken.
+const activeTab = () => $('nav button.on');
+function viewName(){
+  const b = activeTab(), sub = b?.dataset.tab==='kasse' && $('#kView button.on');
+  return b ? b.textContent.trim()+(sub?' / '+sub.textContent:'') : 'unbekannt';
+}
+let before = '';
+document.addEventListener('click', () => { if (activeTab()?.dataset.tab!=='more') before = viewName(); }, true);
+
+// Version = Name des Caches, den sw.js anlegt. So gibt es nur eine Stelle zum Hochzählen.
+async function appVersion(){
+  try {
+    const v = (await caches.keys()).map(k => /^schuldenfrei-v(\d+)$/.exec(k)).filter(Boolean).map(m => +m[1]);
+    if (v.length) return 'v'+Math.max(...v);
+  } catch(e){}
+  return 'unbekannt';
+}
+
+let facts = '', copied = false;
+async function collect(){
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  const theme = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const now = new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date());
+  return [
+    `App-Version: ${await appVersion()}`,
+    `Gerät/Browser: ${navigator.userAgent}`,
+    `Bildschirm: ${screen.width} × ${screen.height} (Fenster ${innerWidth} × ${innerHeight})`,
+    `Geöffnet: ${installed?'als installierte App':'im Browser'}`,
+    `Darstellung: ${theme==='dark'?'dunkel':'hell'}`,
+    `Ansicht: ${viewName()}${before?` (davor: ${before})`:''}`,
+    `Zeit: ${now}`,
+    '',
+    'Letzte technische Fehler:',
+    ...(errors.length ? errors.map(x => '- '+x) : ['- keine'])
+  ].join('\n');
+}
+function status(text, bad){
+  const s = $('#bugStatus'); s.textContent = text; s.classList.toggle('err',!!bad);
+  if (text) s.scrollIntoView({block:'nearest'});
+}
+function preview(){
+  $('#bugPreview').textContent = `Fehlerbericht Schuldenfrei\n\nBeschreibung:\n${$('#bugText').value.trim()||'(noch leer)'}\n\n${facts}`;
+}
+$('#bugBtn').addEventListener('click', async () => {
+  if (copied){ $('#bugText').value = ''; copied = false; }
+  facts = await collect();
+  status(''); preview();
+  $('#bugDlg').showModal();
+});
+$('#bugText').addEventListener('input', () => { copied = false; status(''); preview(); });
+$('#bugCopy').addEventListener('click', async () => {
+  const pre = $('#bugPreview');
+  let ok = false;
+  try { await navigator.clipboard.writeText(pre.textContent); ok = true; }
+  catch(e){
+    getSelection().selectAllChildren(pre);
+    try { ok = document.execCommand('copy'); } catch(_){}
+    if (ok) getSelection().removeAllRanges();
+  }
+  copied = ok;
+  status(ok ? 'Kopiert. Schick den Text an Jonathan.' : 'Kopieren hat nicht geklappt. Markiere den Text oben und kopiere ihn von Hand.', !ok);
+});
+})();
+</script>
 <script>
 (() => {
 'use strict';
