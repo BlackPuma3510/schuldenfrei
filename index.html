@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Schuldenfrei</title>
 <meta name="description" content="Persönlicher Schulden-Tracker nach den Baby Steps">
+<meta name="app-version" content="11">
 <meta name="theme-color" content="#1f7a5a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -91,6 +92,7 @@ button:active{transform:scale(.97);filter:brightness(.92)}
 @media (prefers-reduced-motion:reduce){button:active{transform:none}}
 button.primary{background:var(--accent);color:var(--accent-text)}
 button.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+button:disabled{opacity:.6}
 button.block{width:100%}
 button.sm{padding:8px 12px;min-width:44px;font-size:14px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
@@ -147,6 +149,40 @@ p{margin:6px 0}
 .status:not(:empty){margin-top:10px}
 .status.err{color:var(--warn)}
 #geldCard .big{margin-bottom:8px}
+/* Neue Version: schmale Zeile oben und geführtes Fenster */
+#updLine{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 14px;background:var(--accent-soft);color:var(--text);text-align:left;animation:updRein .3s cubic-bezier(.22,1,.36,1)}
+#updLine[hidden]{display:none}
+#updLine span{flex:1}
+#updLine b{color:var(--accent);white-space:nowrap}
+#updLine .punkt{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+#updDlg{overflow:hidden auto}
+#updDlg[open]{animation:updRein .32s cubic-bezier(.22,1,.36,1)}
+#updDlg[open]::backdrop{animation:updHell .25s ease-out}
+#updDlg.zu{opacity:0;transform:translateY(12px);transition:opacity .18s ease-in,transform .18s ease-in}
+#updDlg.zu::backdrop{opacity:0;transition:opacity .18s ease-in}
+#updBox{overflow:hidden}
+#updInhalt{padding:14px 18px 18px}
+#updDlg .stairs{display:block;margin:6px 0 0 18px;width:52px;height:52px}
+#updDlg .stairs.fertig{margin-top:20px}
+#updDlg .stairs rect{transition:fill .35s ease-out}
+#updDlg .stairs path{opacity:0;transition:opacity .3s ease-out .15s}
+#updDlg .stairs.fertig path{opacity:1}
+#updDlg .stairs.laedt rect{animation:updPuls 1.2s ease-in-out infinite}
+#updDlg .stairs.laedt rect:nth-of-type(2){animation-delay:.15s}
+#updDlg .stairs.laedt rect:nth-of-type(3){animation-delay:.3s}
+#updDlg h3{outline:0;margin-bottom:8px}
+#updDlg ul{margin:10px 0 0;padding-left:20px}
+#updDlg li{margin:7px 0}
+#updDlg .btns{margin-top:18px}
+#updDlg .btns button{flex:1 1 auto}
+@keyframes updRein{from{opacity:0;transform:translateY(18px)}}
+@keyframes updHell{from{opacity:0}}
+@keyframes updPuls{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){
+  #updLine,#updDlg[open]{animation-name:updHell}
+  #updDlg.zu{transform:none}
+  #updDlg .stairs.laedt rect{animation:none}
+}
 .quick{display:flex;gap:8px;margin-top:8px}
 .quick button{flex:1 1 auto;padding:11px 10px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -169,6 +205,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 </header>
 
 <main>
+  <button type="button" id="updLine" hidden><i class="punkt" aria-hidden="true"></i><span>Neue Version verfügbar</span><b>Ansehen</b></button>
   <!-- ÜBERSICHT -->
   <section id="tab-home">
     <div id="backupNotice"></div>
@@ -342,8 +379,16 @@ a.btn{display:block;text-align:center;text-decoration:none}
     </div>
     <div class="card">
       <h2>Hilfe</h2>
-      <p class="small">Etwas klappt nicht? Erstelle einen Bericht und schick ihn an Jonathan. Die App sendet nichts von selbst.</p>
+      <p class="small">Etwas klappt nicht? Erstelle einen Bericht und schick ihn an Jonny. Die App sendet nichts von selbst.</p>
       <button class="block" id="bugBtn">Fehler melden</button>
+    </div>
+    <div class="card" id="datenschutz">
+      <h2>Datenschutz</h2>
+      <p class="small">Deine Schulden, Einträge und Belegfotos bleiben auf deinem Gerät. Jonny kann sie nicht sehen. Es gibt keine Werbung und keine Auswertung deiner Nutzung.</p>
+      <p class="small">Belege werden direkt auf deinem Gerät gelesen, nicht im Internet.</p>
+      <p class="small">Die App wird über GitHub Pages bereitgestellt (GitHub, USA). Beim Laden und beim Suchen nach neuen Versionen verarbeitet GitHub technisch bedingt deine IP-Adresse. Mehr dazu steht in der <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Datenschutzerklärung von GitHub</a>.</p>
+      <p class="small">Ein Backup enthält alle deine Daten lesbar, auch die Fotos. Du entscheidest, wo du es speicherst. Gib es nur Menschen, denen du vertraust.</p>
+      <p class="small">Melde dich bei Jonny, wenn du Fragen hast.</p>
     </div>
     <div class="card">
       <h2>Gefahrenzone</h2>
@@ -569,6 +614,12 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </div>
 </form></dialog>
 
+<!-- Dialog: Neue Version. Inhalt je Schritt siehe SCHRITTE im Skript -->
+<dialog id="updDlg" aria-labelledby="updTitel">
+  <svg class="stairs" id="updStufen" viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="30" width="10" height="10" rx="2"/><rect x="17" y="22" width="10" height="18" rx="2"/><rect x="31" y="14" width="10" height="26" rx="2"/><path d="m29 7 4 4 8-9"/></svg>
+  <div id="updBox"><div id="updInhalt"></div></div>
+</dialog>
+
 <!-- Dialog: Fehler melden -->
 <dialog id="bugDlg" aria-labelledby="bugTitle"><form method="dialog">
   <h3 id="bugTitle">Fehler melden</h3>
@@ -627,14 +678,7 @@ function viewName(){
 let before = '';
 document.addEventListener('click', () => { if (activeTab()?.dataset.tab!=='more') before = viewName(); }, true);
 
-// Version = Name des Caches, den sw.js anlegt. So gibt es nur eine Stelle zum Hochzählen.
-async function appVersion(){
-  try {
-    const v = (await caches.keys()).map(k => /^schuldenfrei-v(\d+)$/.exec(k)).filter(Boolean).map(m => +m[1]);
-    if (v.length) return 'v'+Math.max(...v);
-  } catch(e){}
-  return 'unbekannt';
-}
+const appVersion = () => 'v'+($('meta[name=app-version]')?.content||'?');
 
 let facts = '', copied = false;
 async function collect(){
@@ -642,7 +686,7 @@ async function collect(){
   const theme = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   const now = new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date());
   return [
-    `App-Version: ${await appVersion()}`,
+    `App-Version: ${appVersion()}`,
     `Gerät/Browser: ${navigator.userAgent}`,
     `Bildschirm: ${screen.width} × ${screen.height} (Fenster ${innerWidth} × ${innerHeight})`,
     `Geöffnet: ${installed?'als installierte App':'im Browser'}`,
@@ -678,7 +722,7 @@ $('#bugCopy').addEventListener('click', async () => {
     if (ok) getSelection().removeAllRanges();
   }
   copied = ok;
-  status(ok ? 'Kopiert. Schick den Text an Jonathan.' : 'Kopieren hat nicht geklappt. Markiere den Text oben und kopiere ihn von Hand.', !ok);
+  status(ok ? 'Kopiert. Schick den Text an Jonny.' : 'Kopieren hat nicht geklappt. Markiere den Text oben und kopiere ihn von Hand.', !ok);
 });
 })();
 </script>
@@ -1718,13 +1762,14 @@ async function exportData(){
   const name=`schuldenfrei-backup-${today()}.json`;
   const file=new File([json],name,{type:'application/json'});
   try{
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Schuldenfrei Backup'}); save(); toast(ohne?'Backup erstellt, aber ohne Fotos':'Backup erstellt'); return; }
-  }catch(e){ if (e.name==='AbortError'){ S.meta.lastExport=load().meta.lastExport; return; } }
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Schuldenfrei Backup'}); save(); toast(ohne?'Backup erstellt, aber ohne Fotos':'Backup erstellt'); return true; }
+  }catch(e){ if (e.name==='AbortError'){ S.meta.lastExport=load().meta.lastExport; return false; } }
   const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
   save(); toast(ohne?'Backup heruntergeladen, aber ohne Fotos':'Backup heruntergeladen');
+  return true;
 }
-$('#exportBtn').addEventListener('click',exportData);
+$('#exportBtn').addEventListener('click',()=>exportData());
 $('#importBtn').addEventListener('click',()=>$('#importFile').click());
 $('#importFile').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
@@ -1739,6 +1784,133 @@ $('#importFile').addEventListener('change',async e=>{
     pruneFotos();
   }catch(err){ toast('Das ist keine gültige Backup-Datei'); }
 });
+
+// ---------- Neue Version ----------
+// Der Service Worker behält die alte Version, bis hier jemand auf "Jetzt aktualisieren" tippt.
+const VERSION=+$('meta[name=app-version]').content;
+const merke=v=>{ try{ localStorage.setItem('sf_version',v); }catch(e){} };
+const hatDaten=()=>S.debts.length>0||K().eintraege.length>0||Object.keys(S.budget).length>0||S.notgroschen.aktuell>0;
+let versionen=[], swReg=null, letztePruefung=0, schritt='';
+const lies=k=>{ try{ return +localStorage.getItem(k)||0; }catch(e){ return 0; } };
+const neuesteVersion=()=>Math.max(VERSION,...versionen.map(v=>v.version));
+const neuListe=ab=>'<ul>'+versionen.filter(v=>v.version>ab).flatMap(v=>v.punkte).map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>';
+// Zuletzt gesehene Version. Ohne Merker war es eine Version vor 11, die das noch nicht kannte.
+const gesehen=()=>lies('sf_version')||(hatDaten()?8:VERSION);
+
+// Zeile oben, solange es eine neuere Version gibt. Das Fenster kommt je Version einmal von selbst.
+function renderUpdate(){
+  const neu=neuesteVersion();
+  $('#updLine').hidden=neu<=VERSION;
+  if (document.querySelector('dialog[open]')) return; // nie in eine laufende Eingabe platzen
+  if (neu>VERSION){ if (lies('sf_hinweis')<neu) zeigeSchritt('neu'); }
+  else if (gesehen()<VERSION && versionen.some(v=>v.version>gesehen())) zeigeSchritt('gelesen');
+}
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>setTimeout(renderUpdate,400)));
+
+// ---------- Fenster in Schritten ----------
+// stufe: so viele Treppenstufen leuchten. Knöpfe: [Beschriftung, Aktion, Hauptknopf]
+const SCHRITTE={
+  neu:{stufe:1, titel:'Es gibt eine neue Version', text:()=>`<p>Das ist neu:</p>${neuListe(VERSION)}<p style="margin-top:14px">Möchtest du jetzt aktualisieren?</p>`,
+    knoepfe:[['Ja, aktualisieren','ja',1],['Später','spaeter']]},
+  backup:{stufe:2, titel:'Mach zuerst ein Backup', text:()=>'<p>Deine Schulden, Einträge und Fotos liegen nur auf diesem Gerät. Beim Aktualisieren bleiben sie normalerweise erhalten. Mit einem Backup bist du auf der sicheren Seite.</p>',
+    knoepfe:[['Backup machen','backup',1],['Weiter','frage']]},
+  frage:{stufe:2, titel:'Hast du ein Backup gemacht?', text:()=>`<p>${S.meta.lastExport?`Dein letztes Backup ist vom ${dayFmt.format(new Date(S.meta.lastExport))}.`:'Auf diesem Gerät wurde noch kein Backup gemacht.'}</p>`,
+    knoepfe:()=>S.meta.lastExport?[['Ja, weiter','los',1],['Nein, zurück','zurueck']]:[['Nein, zurück','zurueck',1],['Ja, weiter','los']]},
+  bereit:{stufe:3, titel:'Dein Backup ist erstellt', text:()=>'<p>Jetzt kannst du aktualisieren. Das dauert nur einen Moment.</p>',
+    knoepfe:[['Jetzt aktualisieren','los',1],['Später','spaeter']]},
+  laden:{stufe:3, titel:'Wird aktualisiert …', text:()=>'<p>Lass die App kurz offen. Sie startet gleich neu.</p>', knoepfe:[]},
+  fehler:{stufe:2, titel:'Das hat noch nicht geklappt', text:()=>'<p>Deine Daten sind unverändert. Prüfe deine Internetverbindung und versuch es noch einmal. Manchmal braucht eine ganz neue Version ein paar Minuten.</p>',
+    knoepfe:[['Noch einmal versuchen','los',1],['Später','spaeter']]},
+  gelesen:{stufe:3, fertig:true, titel:'Neu in deiner App', text:()=>neuListe(gesehen()), knoepfe:[['Verstanden','verstanden',1]]}
+};
+const wenigBewegung=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function zeigeSchritt(name, zurueck){
+  const dlg=$('#updDlg'), box=$('#updBox'), inh=$('#updInhalt'), x=SCHRITTE[name], offen=dlg.open, vorher=offen?box.offsetHeight:0;
+  const knoepfe=typeof x.knoepfe==='function'?x.knoepfe():x.knoepfe;
+  schritt=name;
+  inh.innerHTML=`<h3 id="updTitel" tabindex="-1">${x.titel}</h3>${x.text()}${knoepfe.length?`<div class="btns">${knoepfe.map(([l,a,h])=>`<button type="button" data-upd="${a}" ${h?'class="primary"':''}>${l}</button>`).join('')}</div>`:''}`;
+  const st=$('#updStufen');
+  st.querySelectorAll('rect').forEach((r,i)=>r.classList.toggle('on',i<x.stufe));
+  st.classList.toggle('laedt',name==='laden'); st.classList.toggle('fertig',!!x.fertig);
+  if (!offen){ dlg.classList.remove('zu'); dlg.showModal(); }
+  else if (inh.animate){
+    const ruhig=wenigBewegung(), kurve='cubic-bezier(.22,1,.36,1)';
+    if (!ruhig) box.animate([{height:vorher+'px'},{height:box.offsetHeight+'px'}],{duration:280,easing:kurve});
+    inh.animate([{opacity:0,transform:ruhig?'none':`translateX(${zurueck?-28:28}px)`},{opacity:1,transform:'none'}],{duration:280,easing:kurve});
+  }
+  dlg.scrollTop=0;
+  $('#updTitel').focus({preventScroll:true}); // Vorlesefunktion liest den neuen Schritt
+}
+function schliesseUpdate(){
+  const dlg=$('#updDlg'); if (!dlg.open || dlg.classList.contains('zu')) return;
+  dlg.classList.add('zu');
+  setTimeout(()=>{ dlg.close(); dlg.classList.remove('zu'); },180);
+}
+$('#updLine').addEventListener('click',()=>zeigeSchritt('neu'));
+$('#updDlg').addEventListener('cancel',e=>{ e.preventDefault(); if (schritt!=='laden') schliesseUpdate(); });
+document.addEventListener('keydown',e=>{ if (e.key==='Escape' && schritt==='laden' && $('#updDlg').open) e.preventDefault(); },true);
+// Merken erst hier: Browser dürfen das Fenster (z. B. per Zurück-Geste) auch ohne Rückfrage schließen
+$('#updDlg').addEventListener('close',()=>{
+  if (schritt==='laden') $('#updDlg').showModal();
+  else if (schritt==='gelesen') merke(VERSION);
+  else try{ localStorage.setItem('sf_hinweis',neuesteVersion()); }catch(e){}
+});
+$('#updDlg').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-upd]'); if (!b || $('#updDlg').classList.contains('zu')) return;
+  const a=b.dataset.upd;
+  if (a==='spaeter'||a==='verstanden') schliesseUpdate();
+  else if (a==='ja') hatDaten() ? zeigeSchritt('backup') : aktualisiere();
+  else if (a==='frage') zeigeSchritt('frage');
+  else if (a==='zurueck') zeigeSchritt('backup',true);
+  else if (a==='los') aktualisiere();
+  else if (a==='backup'){
+    b.disabled=true;
+    let ok=false; try{ ok=await exportData(); }catch(err){ toast('Backup hat nicht geklappt'); }
+    b.disabled=false;
+    if (ok && schritt==='backup' && $('#updDlg').open) zeigeSchritt('bereit');
+  }
+});
+async function aktualisiere(){
+  zeigeSchritt('laden');
+  const ziel=neuesteVersion(), mindestens=new Promise(r=>setTimeout(r,900)); // sonst blitzt der Schritt nur auf
+  try{
+    if (!swReg) throw new Error('kein Service Worker');
+    await caches.open('schuldenfrei-ok'); // Zustimmung, siehe sw.js
+    // Zweiter Versuch, falls der Browser gerade selbst geprüft hat und dabei noch ohne Zustimmung war
+    try{ await installiere(); }catch(e){ await new Promise(r=>setTimeout(r,1500)); await installiere(); }
+    await mindestens;
+    merke(ziel); try{ sessionStorage.setItem('sf_frisch','1'); }catch(e){}
+    schritt='neustart'; location.reload();
+  }catch(e){
+    try{ await caches.delete('schuldenfrei-ok'); }catch(_){}
+    zeigeSchritt('fehler',true);
+  }
+}
+async function installiere(){
+  await swReg.update();
+  const w=swReg.installing||swReg.waiting; if (!w) throw new Error('noch nicht bereit');
+  await new Promise((ok,no)=>{
+    const t=setTimeout(()=>no(new Error('zu langsam')),30000);
+    const f=()=>{ if (w.state==='activated'){ clearTimeout(t); ok(); } else if (w.state==='redundant'){ clearTimeout(t); no(new Error('Laden abgebrochen')); } };
+    w.addEventListener('statechange',f); f();
+  });
+}
+async function pruefeVersion(){
+  if (Date.now()-letztePruefung<6e5) return; // höchstens alle 10 Minuten
+  letztePruefung=Date.now();
+  try{
+    const r=await fetch('versionen.json',{cache:'no-store'}); if (!r.ok) return;
+    const l=await r.json(); if (!Array.isArray(l)) return;
+    versionen=l.filter(v=>v.version>0 && Array.isArray(v.punkte)); renderUpdate();
+    if (!hatDaten()) merke(VERSION);
+  }catch(e){ letztePruefung=0; } // offline: beim nächsten Öffnen wieder
+}
+async function starteSW(){
+  if (!('serviceWorker' in navigator) || !isSecureContext) return;
+  try{
+    swReg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+  }catch(e){}
+}
 
 // ---------- Für Claude ----------
 function claudeText(){
@@ -1816,8 +1988,9 @@ go(TITLES[startTab]?startTab:'home');
 const neu=new URLSearchParams(location.search).get('neu');
 if (neu==='aus'||neu==='ein'){ history.replaceState(null,'',location.pathname); openEntry(null,neu); }
 // Bleibt die App im Hintergrund offen, beim Zurückkehren neu prüfen, ob der Monats-Check fällig ist
-document.addEventListener('visibilitychange',()=>{ if (!document.hidden) renderCheck(); });
-if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden){ renderCheck(); pruefeVersion(); } });
+starteSW(); pruefeVersion();
+try{ if (sessionStorage.getItem('sf_frisch')){ sessionStorage.removeItem('sf_frisch'); toast('Fertig. Du hast jetzt die neue Version.'); } }catch(e){}
 })();
 </script>
 </body>

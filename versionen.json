@@ -1,0 +1,14 @@
+[
+  {"version": 11, "punkte": [
+    "Bei neuen Versionen siehst du, was neu ist, und die App hilft dir vorher beim Backup. Wann du aktualisierst, entscheidest du."
+  ]},
+  {"version": 10, "punkte": [
+    "Dein Geld: Du siehst auf der Übersicht, wie viel du bar und auf der Bank hast.",
+    "Abheben und Einzahlen kannst du eintragen, ohne dass es als Ausgabe zählt.",
+    "Was du im Budget abhakst, steht automatisch im Kassenbuch."
+  ]},
+  {"version": 9, "punkte": [
+    "Ausgaben und Geldeingänge trägst du direkt auf der Übersicht ein, auch mit Foto vom Beleg.",
+    "Der Monats-Check erinnert dich am 1., am 15. oder am letzten Tag des Monats."
+  ]}
+]
