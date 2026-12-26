@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Schuldenfrei</title>
 <meta name="description" content="Persönlicher Schulden-Tracker nach den Baby Steps">
+<meta name="app-version" content="11">
 <meta name="theme-color" content="#1f7a5a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -147,6 +148,8 @@ p{margin:6px 0}
 .status:not(:empty){margin-top:10px}
 .status.err{color:var(--warn)}
 #geldCard .big{margin-bottom:8px}
+#updateCard ul{margin:8px 0;padding-left:20px}
+#updateCard li{margin:4px 0}
 .quick{display:flex;gap:8px;margin-top:8px}
 .quick button{flex:1 1 auto;padding:11px 10px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -169,6 +172,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 </header>
 
 <main>
+  <div class="card focus" id="updateCard" role="status" hidden></div>
   <!-- ÜBERSICHT -->
   <section id="tab-home">
     <div id="backupNotice"></div>
@@ -627,14 +631,7 @@ function viewName(){
 let before = '';
 document.addEventListener('click', () => { if (activeTab()?.dataset.tab!=='more') before = viewName(); }, true);
 
-// Version = Name des Caches, den sw.js anlegt. So gibt es nur eine Stelle zum Hochzählen.
-async function appVersion(){
-  try {
-    const v = (await caches.keys()).map(k => /^schuldenfrei-v(\d+)$/.exec(k)).filter(Boolean).map(m => +m[1]);
-    if (v.length) return 'v'+Math.max(...v);
-  } catch(e){}
-  return 'unbekannt';
-}
+const appVersion = () => 'v'+($('meta[name=app-version]')?.content||'?');
 
 let facts = '', copied = false;
 async function collect(){
@@ -642,7 +639,7 @@ async function collect(){
   const theme = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   const now = new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date());
   return [
-    `App-Version: ${await appVersion()}`,
+    `App-Version: ${appVersion()}`,
     `Gerät/Browser: ${navigator.userAgent}`,
     `Bildschirm: ${screen.width} × ${screen.height} (Fenster ${innerWidth} × ${innerHeight})`,
     `Geöffnet: ${installed?'als installierte App':'im Browser'}`,
@@ -1718,11 +1715,11 @@ async function exportData(){
   const name=`schuldenfrei-backup-${today()}.json`;
   const file=new File([json],name,{type:'application/json'});
   try{
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Schuldenfrei Backup'}); save(); toast(ohne?'Backup erstellt, aber ohne Fotos':'Backup erstellt'); return; }
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Schuldenfrei Backup'}); save(); toast(ohne?'Backup erstellt, aber ohne Fotos':'Backup erstellt'); renderUpdate(); return; }
   }catch(e){ if (e.name==='AbortError'){ S.meta.lastExport=load().meta.lastExport; return; } }
   const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
-  save(); toast(ohne?'Backup heruntergeladen, aber ohne Fotos':'Backup heruntergeladen');
+  save(); toast(ohne?'Backup heruntergeladen, aber ohne Fotos':'Backup heruntergeladen'); renderUpdate();
 }
 $('#exportBtn').addEventListener('click',exportData);
 $('#importBtn').addEventListener('click',()=>$('#importFile').click());
@@ -1739,6 +1736,79 @@ $('#importFile').addEventListener('change',async e=>{
     pruneFotos();
   }catch(err){ toast('Das ist keine gültige Backup-Datei'); }
 });
+
+// ---------- Neue Version ----------
+// Der Service Worker behält die alte Version, bis hier jemand auf "Jetzt aktualisieren" tippt.
+const VERSION=+$('meta[name=app-version]').content;
+const merke=v=>{ try{ localStorage.setItem('sf_version',v); }catch(e){} };
+const hatDaten=()=>S.debts.length>0||K().eintraege.length>0||Object.keys(S.budget).length>0||S.notgroschen.aktuell>0;
+let versionen=[], swReg=null, updLaeuft=false, letztePruefung=0;
+const backupFrisch=()=>!!S.meta.lastExport && Date.now()-new Date(S.meta.lastExport)<36e5;
+function renderUpdate(){
+  if (updLaeuft) return;
+  const card=$('#updateCard'), neueste=Math.max(VERSION,...versionen.map(v=>v.version));
+  const liste=ab=>'<ul>'+versionen.filter(v=>v.version>ab).flatMap(v=>v.punkte).map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>';
+  if (neueste>VERSION){
+    const ok=!hatDaten()||backupFrisch();
+    card.innerHTML=`<h2>Neue Version verfügbar</h2><p><b>Das ist neu:</b></p>${liste(VERSION)}
+      <p class="small">${!hatDaten()?'':ok?'Dein Backup ist aktuell. Du kannst jetzt aktualisieren.':'Mach zuerst ein Backup. Deine Daten bleiben beim Aktualisieren normalerweise erhalten, aber falls doch etwas schiefgeht, kannst du sie damit wiederherstellen.'}</p>
+      <div class="btns">${ok?'<button class="primary" data-upd="los">Jetzt aktualisieren</button>':'<button class="primary" data-upd="backup">Backup machen</button><button data-upd="ohne">Ohne Backup aktualisieren</button>'}</div>`;
+    card.hidden=false; return;
+  }
+  // Nach einem Update ohne Nachfrage (alte Versionen vor 11) einmal zeigen, was neu ist
+  let gesehen=VERSION; try{ gesehen=+localStorage.getItem('sf_version')||(hatDaten()?8:VERSION); }catch(e){}
+  if (gesehen<VERSION && versionen.some(v=>v.version>gesehen)){
+    card.innerHTML=`<h2>Neu in dieser Version</h2>${liste(gesehen)}<div class="btns"><button data-upd="gelesen">Verstanden</button></div>`;
+    card.hidden=false; return;
+  }
+  card.hidden=true;
+}
+$('#updateCard').addEventListener('click',e=>{
+  const a=e.target.closest('[data-upd]')?.dataset.upd; if (!a) return;
+  if (a==='backup') exportData();
+  else if (a==='gelesen'){ merke(VERSION); renderUpdate(); }
+  else if (a==='los' || confirm('Wirklich ohne Backup aktualisieren? Falls etwas schiefgeht, lassen sich deine Daten nicht wiederherstellen.')) aktualisiere();
+});
+async function aktualisiere(){
+  updLaeuft=true;
+  $('#updateCard').innerHTML='<h2>Neue Version</h2><p>Wird geladen …</p>';
+  const ziel=Math.max(...versionen.map(v=>v.version));
+  try{
+    if (!swReg) throw new Error('kein Service Worker');
+    await caches.open('schuldenfrei-ok'); // Zustimmung, siehe sw.js
+    // Zweiter Versuch, falls der Browser gerade selbst geprüft hat und dabei noch ohne Zustimmung war
+    try{ await installiere(); }catch(e){ await new Promise(r=>setTimeout(r,1500)); await installiere(); }
+    merke(ziel); location.reload();
+  }catch(e){
+    try{ await caches.delete('schuldenfrei-ok'); }catch(_){}
+    updLaeuft=false; renderUpdate(); toast('Hat noch nicht geklappt. Bitte in ein paar Minuten noch einmal versuchen.');
+  }
+}
+async function installiere(){
+  await swReg.update();
+  const w=swReg.installing||swReg.waiting; if (!w) throw new Error('noch nicht bereit');
+  await new Promise((ok,no)=>{
+    const t=setTimeout(()=>no(new Error('zu langsam')),30000);
+    const f=()=>{ if (w.state==='activated'){ clearTimeout(t); ok(); } else if (w.state==='redundant'){ clearTimeout(t); no(new Error('Laden abgebrochen')); } };
+    w.addEventListener('statechange',f); f();
+  });
+}
+async function pruefeVersion(){
+  if (Date.now()-letztePruefung<6e5) return; // höchstens alle 10 Minuten
+  letztePruefung=Date.now();
+  try{
+    const r=await fetch('versionen.json',{cache:'no-store'}); if (!r.ok) return;
+    const l=await r.json(); if (!Array.isArray(l)) return;
+    versionen=l.filter(v=>v.version>0 && Array.isArray(v.punkte)); renderUpdate();
+    if (!hatDaten()) merke(VERSION);
+  }catch(e){ letztePruefung=0; } // offline: beim nächsten Öffnen wieder
+}
+async function starteSW(){
+  if (!('serviceWorker' in navigator) || !isSecureContext) return;
+  try{
+    swReg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+  }catch(e){}
+}
 
 // ---------- Für Claude ----------
 function claudeText(){
@@ -1816,8 +1886,8 @@ go(TITLES[startTab]?startTab:'home');
 const neu=new URLSearchParams(location.search).get('neu');
 if (neu==='aus'||neu==='ein'){ history.replaceState(null,'',location.pathname); openEntry(null,neu); }
 // Bleibt die App im Hintergrund offen, beim Zurückkehren neu prüfen, ob der Monats-Check fällig ist
-document.addEventListener('visibilitychange',()=>{ if (!document.hidden) renderCheck(); });
-if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden){ renderCheck(); pruefeVersion(); } });
+starteSW(); pruefeVersion();
 })();
 </script>
 </body>
