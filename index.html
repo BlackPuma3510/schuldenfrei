@@ -1231,18 +1231,21 @@ $('#kFotoFile').addEventListener('change',async ev=>{
   if (kEditId || kTyp!=='aus') return kStatus('Foto hinzugefügt.');
   kStatus('Beleg wird gelesen …');
   try{
-    const w=await ocr(), bild=zuCanvas(img,2200);
-    const lies=async modus=>{ await w.setParameters({tessedit_pageseg_mode:modus}); return parseBeleg((await w.recognize(bild)).data.text); };
+    const w=await ocr();
+    const lies=async (modus,max=2200)=>{ await w.setParameters({tessedit_pageseg_mode:modus}); return parseBeleg((await w.recognize(zuCanvas(img,max))).data.text); };
     let r=await lies('6'); // ein Textblock: hält Name und Preis in einer Zeile zusammen, passt für Kassenzettel
     if (job===kJob && !(r.betrag>0)){ const z=await lies('11'); if (z.betrag>0) r={...z,was:r.was||z.was,datum:r.datum||z.datum}; } // verstreuter Text, für Fotos mit viel Hintergrund
     if (job!==kJob) return;
     const gefunden=r.betrag>0, gelesen=r.betrag;
+    // Gegenprobe in anderer Größe: weicht der Betrag ab, ist mindestens eine Ziffer unsicher
+    const sicher=gefunden && (await lies('6',2800)).betrag===gelesen;
+    if (job!==kJob) return;
     // Selbst Eingetragenes nicht überschreiben
     if ($('#kAmt').value.trim()) r.betrag=NaN;
     if ($('#kWas').value.trim()){ r.was=''; r.topf=null; }
     if (kDatumSelbst) r.datum=null;
     uebernehmen(r);
-    kStatus(gefunden?`Gelesen: ${fmt(gelesen)}. Bitte mit dem Beleg vergleichen, einzelne Ziffern können falsch sein.`:'Betrag nicht erkannt. Bitte trag ihn selbst ein.',!gefunden);
+    kStatus(!gefunden?'Betrag nicht erkannt. Bitte trag ihn selbst ein.':sicher?`Gelesen: ${fmt(gelesen)}. Bitte kurz mit dem Beleg vergleichen.`:`Unsicher gelesen: ${fmt(gelesen)}. Bitte prüfe den Betrag genau.`,!sicher);
   }catch(e){ if (job===kJob) kStatus('Beleg konnte nicht gelesen werden. Das Foto bleibt, bitte trag den Betrag selbst ein.',true); }
 });
 function updDebtWrap(){ $('#kDebtWrap').hidden = !(kTyp==='aus' && $('#kKat').value==='Schulden' && S.debts.length); }
