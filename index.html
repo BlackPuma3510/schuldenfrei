@@ -379,8 +379,16 @@ a.btn{display:block;text-align:center;text-decoration:none}
     </div>
     <div class="card">
       <h2>Hilfe</h2>
-      <p class="small">Etwas klappt nicht? Erstelle einen Bericht und schick ihn an Jonathan. Die App sendet nichts von selbst.</p>
+      <p class="small">Etwas klappt nicht? Erstelle einen Bericht und schick ihn an Jonny. Die App sendet nichts von selbst.</p>
       <button class="block" id="bugBtn">Fehler melden</button>
+    </div>
+    <div class="card" id="datenschutz">
+      <h2>Datenschutz</h2>
+      <p class="small">Deine Schulden, Einträge und Belegfotos bleiben auf deinem Gerät. Jonny kann sie nicht sehen. Es gibt keine Werbung und keine Auswertung deiner Nutzung.</p>
+      <p class="small">Belege werden direkt auf deinem Gerät gelesen, nicht im Internet.</p>
+      <p class="small">Die App wird über GitHub Pages bereitgestellt (GitHub, USA). Beim Laden und beim Suchen nach neuen Versionen verarbeitet GitHub technisch bedingt deine IP-Adresse. Mehr dazu steht in der <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Datenschutzerklärung von GitHub</a>.</p>
+      <p class="small">Ein Backup enthält alle deine Daten lesbar, auch die Fotos. Du entscheidest, wo du es speicherst. Gib es nur Menschen, denen du vertraust.</p>
+      <p class="small">Melde dich bei Jonny, wenn du Fragen hast.</p>
     </div>
     <div class="card">
       <h2>Gefahrenzone</h2>
@@ -714,7 +722,7 @@ $('#bugCopy').addEventListener('click', async () => {
     if (ok) getSelection().removeAllRanges();
   }
   copied = ok;
-  status(ok ? 'Kopiert. Schick den Text an Jonathan.' : 'Kopieren hat nicht geklappt. Markiere den Text oben und kopiere ihn von Hand.', !ok);
+  status(ok ? 'Kopiert. Schick den Text an Jonny.' : 'Kopieren hat nicht geklappt. Markiere den Text oben und kopiere ihn von Hand.', !ok);
 });
 })();
 </script>
