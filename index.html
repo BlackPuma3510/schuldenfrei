@@ -146,6 +146,19 @@ p{margin:6px 0}
 .status{font-size:14px;font-weight:600;color:var(--accent)}
 .status:not(:empty){margin-top:10px}
 .status.err{color:var(--warn)}
+.quick{display:flex;gap:8px;margin-top:8px}
+.quick button{flex:1 1 auto;padding:11px 10px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button.on{background:var(--accent);color:var(--accent-text)}
+.photo-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+#kFoto{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:var(--bar-bg);margin-top:12px;cursor:zoom-in}
+#kFoto[hidden]{display:none}
+#kFoto.gross{max-height:none;cursor:zoom-out}
+a.btn{display:block;text-align:center;text-decoration:none}
+#cDebts input{text-align:right}
+#cDebts .row label{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+#cDebts .row input{width:140px;flex:none}
+#cDebts .row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -158,6 +171,18 @@ p{margin:6px 0}
   <!-- ÜBERSICHT -->
   <section id="tab-home">
     <div id="backupNotice"></div>
+    <div class="card focus" id="checkCard" hidden>
+      <h2>Monats-Check</h2>
+      <p>Zeit, deine Finanzen kurz durchzugehen: Hat sich etwas geändert?</p>
+      <div class="btns"><button class="primary" id="checkStart">Jetzt prüfen</button><button id="checkSkip">Diesmal auslassen</button></div>
+    </div>
+    <div class="card">
+      <h2>Schnell eintragen</h2>
+      <div class="quick">
+        <button class="primary" data-neu="aus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Ausgabe</button>
+        <button data-neu="ein"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Geld bekommen</button>
+      </div>
+    </div>
     <div class="card hero">
       <h2>Restschuld gesamt</h2>
       <div class="big" id="totalDebt">0 €</div>
@@ -277,6 +302,18 @@ p{margin:6px 0}
       <div class="bar"><i id="ngBar" style="width:0"></i></div>
       <p class="muted small">Ein kleines Polster, damit eine kaputte Waschmaschine nicht gleich neue Schulden bedeutet.</p>
     </div>
+    <div class="card">
+      <h2>Monats-Check</h2>
+      <p class="small">Einmal im Monat Schulden, Notgroschen und den nächsten Plan durchgehen.</p>
+      <label for="remTag">Wann erinnern?</label>
+      <select id="remTag"><option value="1">Am 1. des Monats</option><option value="15">Am 15. des Monats</option><option value="ende">Am letzten Tag des Monats</option><option value="">Nicht erinnern</option></select>
+      <p class="small" id="remInfo"></p>
+      <div id="remCal">
+        <a class="btn" id="remLink" href="erinnerung-1.ics">In Kalender eintragen</a>
+        <div class="hint">Damit meldet sich dein Handy um 18 Uhr, auch wenn die App zu ist. Änderst du später den Tag, lösche den alten Termin im Kalender.</div>
+      </div>
+      <button class="block" id="checkNow" style="margin-top:10px">Monats-Check jetzt machen</button>
+    </div>
     <div class="card" id="claudeCard" hidden>
       <h2>Mit Claude besprechen</h2>
       <p class="small">Kopiert deinen aktuellen Stand als Text. Füge ihn im Chat mit Claude ein, um gemeinsam drüberzuschauen.</p>
@@ -284,7 +321,7 @@ p{margin:6px 0}
     </div>
     <div class="card">
       <h2>Datensicherung</h2>
-      <p class="small">Deine Daten liegen nur auf diesem Gerät, nicht im Internet. Wenn du die Browserdaten löschst oder das Handy verlierst, sind sie weg. Exportiere deshalb regelmäßig ein Backup.</p>
+      <p class="small">Deine Daten liegen nur auf diesem Gerät, nicht im Internet. Wenn du die Browserdaten löschst oder das Handy verlierst, sind sie weg. Exportiere deshalb regelmäßig ein Backup. Deine Belegfotos sind darin enthalten.</p>
       <p class="small"><b>iPhone:</b> Im Teilen-Menü <b>In Dateien sichern</b> wählen, z. B. in iCloud Drive.</p>
       <p class="small"><b>Android:</b> Die Datei landet meist im Ordner <b>Downloads</b>. Kopiere sie am besten zusätzlich, z. B. in Google Drive.</p>
       <p class="muted small" id="lastExport"></p>
@@ -394,6 +431,15 @@ p{margin:6px 0}
     <button type="button" data-t="aus">Ausgabe</button>
     <button type="button" data-t="ein">Einnahme</button>
   </div>
+  <button type="button" class="photo-btn" id="kFotoBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="kFotoText"></span></button>
+  <input type="file" id="kFotoFile" accept="image/*" hidden>
+  <img id="kFoto" alt="Foto vom Beleg" hidden>
+  <div class="status" id="kFotoStatus" role="status"></div>
+  <div id="kFreiWrap">
+    <label for="kFrei">Oder einfach schreiben</label>
+    <input id="kFrei" autocomplete="off" enterkeyhint="done">
+    <div class="hint">Füllt die Felder darunter für dich aus.</div>
+  </div>
   <label for="kAmt">Betrag (€)</label>
   <input id="kAmt" inputmode="decimal" required placeholder="z. B. 12,50">
   <label for="kWas">Was</label>
@@ -405,8 +451,13 @@ p{margin:6px 0}
     <select id="kDebt"></select>
     <div class="hint">Wird automatisch als Zahlung bei dieser Schuld eingetragen.</div>
   </div>
-  <label for="kKonto">Konto</label>
-  <select id="kKonto"></select>
+  <div id="kEinWrap" hidden>
+    <label for="kEin">Im Budget</label>
+    <select id="kEin"></select>
+    <div class="hint">Eine geplante Einnahme wird abgehakt und auf diesen Betrag gesetzt.</div>
+  </div>
+  <label id="kKontoLabel">Konto</label>
+  <div class="chips" id="kKonto" role="group" aria-labelledby="kKontoLabel"></div>
   <label for="kDate">Datum</label>
   <input id="kDate" type="date" required>
   <div class="btns">
@@ -453,6 +504,19 @@ p{margin:6px 0}
     <button value="save" class="primary">Speichern</button>
     <button value="cancel" formnovalidate>Abbrechen</button>
     <button value="delete" class="danger" id="eiDel" formnovalidate>Löschen</button>
+  </div>
+</form></dialog>
+
+<!-- Dialog: Monats-Check -->
+<dialog id="cDlg"><form method="dialog" id="cForm">
+  <h3>Monats-Check</h3>
+  <p class="muted small">Vergleiche die Beträge mit deinen Konten und Briefen. Ändere nur, was nicht mehr stimmt.</p>
+  <div id="cDebts"></div>
+  <p class="small">Neue Schuld dazugekommen? Trag sie danach unter „Schulden“ ein.</p>
+  <div class="btns">
+    <button value="plan" class="primary" id="cPlan"></button>
+    <button value="save">Nur speichern</button>
+    <button value="cancel" formnovalidate>Später</button>
   </div>
 </form></dialog>
 
@@ -620,7 +684,7 @@ const blank = () => ({
   plan:{methode:'schneeball', extra:0},
   budget:{},
   kasse:{kategorien:['Essen','Tanken','Abos','Geschenke','Fixkosten','Schulden','Sonstiges'], konten:['Girokonto','Bar','PayPal','Sonstiges'], budgets:{}, eintraege:[]},
-  meta:{created:new Date().toISOString(), lastExport:null}
+  meta:{created:new Date().toISOString(), lastExport:null, checkTag:'1', lastCheck:null}
 });
 let S = load();
 function load(){
@@ -637,6 +701,31 @@ function migrate(d){
     meta:{...b.meta, ...(d.meta||{})},
     debts:Array.isArray(d.debts)?d.debts:[], payments:Array.isArray(d.payments)?d.payments:[],
     zugaenge:Array.isArray(d.zugaenge)?d.zugaenge:[]};
+}
+// ---------- Belegfotos (IndexedDB, weil localStorage zu klein ist) ----------
+let dbP;
+const db = () => dbP || (dbP = new Promise((ok,no)=>{
+  const r=indexedDB.open('schuldenfrei-fotos',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('fotos');
+  r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error);
+}).catch(e=>{ dbP=null; throw e; }));
+async function fotoTx(mode, fn){
+  const tx=(await db()).transaction('fotos',mode), req=fn(tx.objectStore('fotos'));
+  return new Promise((ok,no)=>{ tx.oncomplete=()=>ok(req&&req.result); tx.onerror=tx.onabort=()=>no(tx.error); });
+}
+const putFoto = (id,url) => fotoTx('readwrite',s=>s.put(url,id));
+const getFoto = id => fotoTx('readonly',s=>s.get(id));
+async function allFotos(){
+  const out={};
+  for (const e of S.kasse.eintraege) if (e.foto){ const f=await getFoto(e.foto); if (f) out[e.foto]=f; }
+  return out;
+}
+// Löscht Fotos, zu denen es keinen Eintrag mehr gibt. Nur nach bewusstem Löschen oder Importieren aufrufen.
+async function pruneFotos(){
+  try{
+    const keep=new Set(S.kasse.eintraege.map(e=>e.foto).filter(Boolean));
+    for (const k of await fotoTx('readonly',s=>s.getAllKeys())) if (!keep.has(k)) await fotoTx('readwrite',s=>s.delete(k));
+  }catch(e){}
 }
 function legacyBudgets(d){
   const out={...(d.budget||{})};
@@ -702,7 +791,7 @@ function currentStep(){
 
 // ---------- Render ----------
 function render(){
-  renderHome(); renderDebts(); renderPlan(); renderMore(); renderKasse(); renderBudget();
+  renderCheck(); renderHome(); renderDebts(); renderPlan(); renderMore(); renderKasse(); renderBudget();
 }
 function pct(a,b){ return b>0 ? Math.max(0,Math.min(100,a/b*100)) : 0; }
 
@@ -829,7 +918,8 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 
 // Delegierte Klicks
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-toggle],[data-more],[data-delmore],[data-pay],[data-edit],[data-delpay],[data-go],[data-editk],[data-chkp],[data-chke],[data-editp],[data-edite]'); if(!t) return;
+  const t=e.target.closest('[data-toggle],[data-more],[data-delmore],[data-pay],[data-edit],[data-delpay],[data-go],[data-editk],[data-chkp],[data-chke],[data-editp],[data-edite],[data-neu]'); if(!t) return;
+  if (t.dataset.neu){ openEntry(null,t.dataset.neu); return; }
   if (t.dataset.editk){ openEntry(t.dataset.editk); return; }
   if (t.dataset.chkp){ togglePosten(t.dataset.chkp); return; }
   if (t.dataset.chke){ toggleEin(t.dataset.chke); return; }
@@ -904,7 +994,7 @@ function delPay(id){
   S.payments=S.payments.filter(x=>x.id!==id);
   S.kasse.eintraege=S.kasse.eintraege.filter(e=>e.paymentId!==id);
   for (const b of Object.values(S.budget||{})) for (const po of b.posten) if (po.paymentId===id) delete po.paymentId;
-  save();
+  save(); pruneFotos();
 }
 
 // ---------- Schuld ist gewachsen ----------
@@ -938,13 +1028,15 @@ $('#debtSearch').addEventListener('input',renderDebts);
 // ---------- Kassenbuch ----------
 let curMonth = today().slice(0,7);
 const K = () => S.kasse;
+const EINNAHME='Einnahme'; // Kategorie für Geldeingänge, die in keinen Topf gehören
+const kontoLabel = k => k==='Girokonto' ? 'Bank' : k;
 const monthEntries = m => K().eintraege.filter(e => (e.datum||'').startsWith(m));
 const sum = a => a.reduce((x,e)=>x+e.betrag,0);
 function shiftMonth(m,n){ const [y,mo]=m.split('-').map(Number); const d=new Date(y,mo-1+n,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 function topfStats(m){
   const b=topfBudgets(m), es=monthEntries(m);
   const kats=[...K().kategorien, ...new Set(es.map(e=>e.kategorie).filter(k=>!K().kategorien.includes(k)))];
-  return kats.map(k=>{
+  return kats.filter(k=>k!==EINNAHME).map(k=>{
     const aus=sum(es.filter(e=>e.kategorie===k&&e.typ==='aus')), ein=sum(es.filter(e=>e.kategorie===k&&e.typ==='ein'));
     const budget=b[k]||0; return {k,budget,aus,ein,rest:budget-aus+ein};
   }).filter(t=>t.budget||t.aus||t.ein);
@@ -969,7 +1061,7 @@ function renderKasse(){
   let last='', out='';
   for (const e of sorted){
     if (e.datum!==last){ out+=`<div class="daylabel">${dayFmt.format(new Date(e.datum+'T12:00'))}</div>`; last=e.datum; }
-    out+=`<div class="entry" data-editk="${e.id}"><div><div>${esc(e.was||e.kategorie)}</div><div class="small muted">${esc(e.kategorie)}${e.konto?' · '+esc(e.konto):''}${e.paymentId?' · als Zahlung gebucht':''}</div></div>
+    out+=`<div class="entry" data-editk="${e.id}"><div><div>${esc(e.was||e.kategorie)}</div><div class="small muted">${esc(e.kategorie)}${e.konto?' · '+esc(kontoLabel(e.konto)):''}${e.paymentId?' · als Zahlung gebucht':''}${e.foto?' · mit Beleg':''}</div></div>
       <div class="amt ${e.typ==='ein'?'pos':''}">${e.typ==='ein'?'+':'−'}${fmt(e.betrag)}</div></div>`;
   }
   $('#entryList').innerHTML = out || '<div class="empty">Keine Einträge in diesem Monat.</div>';
@@ -979,25 +1071,203 @@ $('#mNext').addEventListener('click',()=>{curMonth=shiftMonth(curMonth,1); rende
 $('#toBudget').addEventListener('click',()=>setView('budget'));
 
 // Eintrag-Dialog
-let kEditId=null, kTyp='aus';
-function setTyp(t){ kTyp=t; document.querySelectorAll('#kTyp button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); updDebtWrap(); }
+let kEditId=null, kTyp='aus', kKontoVal='', kFotoUrl=null, kJob=0, kMonat='', kEinSelbst=false, kDatumSelbst=false;
+function setTyp(t){ kTyp=t; document.querySelectorAll('#kTyp button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const sel=$('#kKat'), extra=[...sel.options].find(o=>o.value===EINNAHME);
+  if (t==='ein' && !extra){ sel.insertAdjacentHTML('afterbegin',`<option value="${EINNAHME}">– kein Topf –</option>`); sel.value=EINNAHME; }
+  if (t==='aus' && extra){ const was=sel.value===EINNAHME; extra.remove(); if (was) sel.value='Essen'; if (!sel.value) sel.selectedIndex=0; }
+  $('#kKontoLabel').textContent = t==='ein' ? 'Wie bekommen?' : 'Bezahlt mit';
+  $('#kFrei').placeholder = t==='ein' ? 'z. B. 50 Euro von Oma bar' : 'z. B. Rewe 23,50 bar';
+  updDebtWrap(); updEin(); }
+function setKonto(k){ kKontoVal=k; document.querySelectorAll('#kKonto button').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); }
+$('#kKonto').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if (b) setKonto(b.dataset.k); });
+// Verknüpfung mit den Einnahmen im Budget. Vorauswahl: gleicher Name oder Betrag, sonst neu anlegen.
+function updEin(){
+  $('#kEinWrap').hidden = !(kTyp==='ein' && $('#kKat').value===EINNAHME);
+  const e=K().eintraege.find(x=>x.id===kEditId), sel=$('#kEin');
+  const m=($('#kDate').value||today()).slice(0,7);
+  if (m!==kMonat){ kMonat=m; kEinSelbst=false; }
+  const frei=(B(m)?.einnahmen||[]).filter(x=>x.id===e?.einId ? !e.einNeu : !x.erhalten);
+  const before=sel.value;
+  fillSelect(sel,[{v:'__neu',l:'Als zusätzliche Einnahme'},...frei.map(x=>({v:x.id,l:`${x.name} (${fmt(x.betrag)})`})),{v:'',l:'Nicht ins Budget'}]);
+  if (kEinSelbst){ sel.value=before; return; }
+  if (e && e.typ==='ein'){ sel.value = e.einNeu ? '__neu' : frei.some(x=>x.id===e.einId) ? e.einId : ''; return; }
+  const was=$('#kWas').value.trim().toLowerCase(), amt=num($('#kAmt').value);
+  sel.value=(frei.find(x=>was && x.name.toLowerCase()===was) || frei.find(x=>Math.abs(x.betrag-amt)<0.005))?.id || '__neu';
+}
+$('#kEin').addEventListener('change',()=>{ kEinSelbst=true; });
+for (const id of ['#kWas','#kAmt','#kDate']) $(id).addEventListener('input',updEin);
+$('#kDate').addEventListener('input',()=>{ kDatumSelbst=true; });
+function linkEin(entry, wahl){
+  const m=entry.datum.slice(0,7), name=entry.was||'Einnahme';
+  if (wahl==='__neu'){ const n={id:uid(), name, betrag:entry.betrag, erhalten:true}; ensureB(m).einnahmen.push(n); entry.einId=n.id; entry.einNeu=true; return; }
+  const x=B(m)?.einnahmen.find(x=>x.id===wahl); if (!x) return;
+  entry.einId=x.id; entry.einAlt=x.betrag; x.betrag=entry.betrag; x.erhalten=true;
+}
+function unlinkEin(e){
+  const b=e?.einId && B(e.datum.slice(0,7)), x=b && b.einnahmen.find(x=>x.id===e.einId);
+  if (x){ if (e.einNeu) b.einnahmen=b.einnahmen.filter(y=>y!==x); else { x.erhalten=false; if (e.einAlt!=null) x.betrag=e.einAlt; } }
+  if (e){ delete e.einId; delete e.einNeu; delete e.einAlt; }
+}
+
+// ---------- Text und Belege verstehen ----------
+// [Topf, Suchmuster]. Reihenfolge zählt: Tankstellen vor Supermärkten.
+const ERKENNUNG=[
+  ['Tanken',/\b(aral|shell|esso|jet|total ?energies|tankstelle|tanken|getankt|benzin|diesel|super e10|omv|agip|eni|avia|hem)\b/i],
+  ['Abos',/\b(netflix|spotify|disney|amazon prime|dazn|abo|icloud|youtube premium)\b/i],
+  ['Essen',/\b(rewe|edeka|aldi|lidl|netto(?= marken)|penny|kaufland|norma|globus|b[äa]cker(ei)?|metzger(ei)?|supermarkt|einkauf|einkaufen|essen|restaurant|mcdonald'?s|burger king|d[öo]ner|pizza|pizzeria|imbiss|caf[eé]|lebensmittel)\b/i],
+  ['Geschenke',/\b(geschenke?|blumen)\b/i],
+  ['Fixkosten',/\b(miete|strom|versicherung|handyvertrag|internet|rundfunkbeitrag)\b/i],
+  ['Sonstiges',/\b(dm[- ]drogerie|dm|rossmann|m[üu]ller|apotheke|ikea|obi|bauhaus|hornbach|toom|kik|h&m|c&a|action|tedi|woolworth|mediamarkt|saturn|deichmann)\b/i]
+];
+// Erst schauen, wo derselbe Name zuletzt eingetragen wurde, dann nach Stichworten gehen.
+function rateTopf(was, text){
+  const w=(was||'').toLowerCase();
+  const alt=w && [...K().eintraege].reverse().find(e=>e.typ==='aus'&&(e.was||'').toLowerCase()===w);
+  if (alt && K().kategorien.includes(alt.kategorie)) return alt.kategorie;
+  const hit=ERKENNUNG.find(([k,re])=>re.test(text)&&K().kategorien.includes(k));
+  return hit ? hit[0] : null;
+}
+const isoTag = (y,m,d) => { const x=new Date(y,m-1,d,12); return x.getMonth()===m-1&&x.getDate()===d ? `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}` : null; };
+function tagVor(n){ const d=new Date(); d.setDate(d.getDate()-n); return isoTag(d.getFullYear(),d.getMonth()+1,d.getDate()); }
+function parseText(t){
+  let rest=' '+t.trim()+' ', datum=null;
+  const cut=re=>{ const m=rest.match(re); if (m) rest=rest.replace(m[0],' '); return m; };
+  const dm=cut(/(?:\s(?:am|vom))?\s(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=\s)/i);
+  if (dm){
+    let y=dm[3]?+dm[3]:new Date().getFullYear(); if (y<100) y+=2000;
+    datum=isoTag(y,+dm[2],+dm[1]);
+    if (datum && !dm[3] && datum>today()) datum=isoTag(y-1,+dm[2],+dm[1]);
+  } else {
+    const w=cut(/\s(vorgestern|gestern|heute)(?=\s)/i);
+    if (w) datum=tagVor({heute:0,gestern:1,vorgestern:2}[w[1].toLowerCase()]);
+  }
+  const Z='(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)', EUR='(?:€|euro?(?![a-zäöü]))';
+  const bm=cut(new RegExp('\\s'+Z+'\\s*'+EUR,'i')) || cut(new RegExp('\\s'+EUR+'\\s*'+Z+'(?=\\s)','i'))
+    || cut(/\s(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+\.\d{2})(?=\s)/) || cut(/\s(\d+(?:\.\d{3})*)(?=\s)/);
+  const km=cut(/\s(?:in |mit |per |aufs? |von der |bei der )?(paypal|bargeld|bar|(?:giro)?konto|bank|ec-?karte|karte|überweisung|überwiesen|abgebucht)(?=\s)/i);
+  let konto=null;
+  if (km) konto=/paypal/i.test(km[1])?'PayPal':/^bar/i.test(km[1])?'Bar':'Girokonto';
+  const ein=/\b(bekommen|erhalten|gekriegt|lohn|gehalt|einzahlung|eingezahlt|kindergeld|trinkgeld|einnahme|erstattung|verkauft)\b/i.test(t);
+  cut(/\s(bekommen|erhalten|gekriegt|eingezahlt|bezahlt|gezahlt|ausgegeben)(?=\s)/i);
+  let was=rest.replace(/\s+/g,' ').trim().replace(/^(für|von|bei|beim|im|in|an)\s+/i,'').replace(/[,;:\-\s]+$/,'');
+  if (was) was=was[0].toUpperCase()+was.slice(1);
+  return {betrag:bm?num(bm[1]):NaN, datum, konto, ein, was, topf:ein?null:rateTopf(was,t)};
+}
+function parseBeleg(text){
+  text=text.replace(/ ?[‚’] ?(?=\d{2}(?!\d))/g,','); // oft falsch gelesene Kommas
+  const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const betraege=l=>[...l.matchAll(/(?<![\d.,])(\d{1,3}(?:[. ]\d{3})+|\d+) ?[.,] ?(\d{2})(?![\d%]|[.,]\d| ?%)/g)].map(m=>parseFloat(m[1].replace(/[. ]/g,'')+'.'+m[2]));
+  const nicht=/zwischen|steuer|(?<!inkl\.? ?)mwst|\bust\b|netto(?! marken)|brutto|gegeben|r[üu]ckgeld|zur[üu]ck|rabatt|gespart|punkte|coupon/i;
+  let betrag=NaN;
+  for (const re of [/zu zahlen|zahlbetrag|rechnungsbetrag|gesamtbetrag|endbetrag|gesamtsumme/i, /\bsumme\b|\bsum[mn]e?\b/i, /\bgesamt\b|\btotal\b|\bbetrag\b/i]){
+    for (let i=0;i<lines.length && isNaN(betrag);i++){
+      if (!re.test(lines[i]) || nicht.test(lines[i])) continue;
+      let j=i, b=betraege(lines[i]); if (!b.length && /^(eur|€)$/i.test(lines[i+1]||'')) j++;
+      if (!b.length && lines[j+1] && !nicht.test(lines[j+1])) b=betraege(lines[j+1]);
+      if (b.length && b[b.length-1]>0) betrag=b[b.length-1];
+    }
+    if (!isNaN(betrag)) break;
+  }
+  let datum=null;
+  for (const m of text.matchAll(/(?<!\d)(\d{1,2})[.\/](\d{1,2})[.\/](20\d{2}|\d{2})(?!\d)/g)){
+    const d=isoTag(+m[3]<100?2000+ +m[3]:+m[3],+m[2],+m[1]);
+    if (d && d<=today() && d>=tagVor(400)){ datum=d; break; }
+  }
+  const kopf=lines.slice(0,8).join(' ');
+  let was='';
+  for (const [,re] of ERKENNUNG){ const m=kopf.match(re); if (m && !/^(super|diesel|benzin|abo|essen|einkauf|total)/i.test(m[0])){ was=m[0]; break; } }
+  if (!was) was=lines.slice(0,5).find(l=>(l.match(/[a-zäöüß]/gi)||[]).length>=4 && (l.match(/[^a-zäöüß\s&.\-]/gi)||[]).length<=2) || '';
+  was=was.slice(0,40); if (was===was.toUpperCase() && was.length>4) was=was[0]+was.slice(1).toLowerCase();
+  const konto=/paypal/i.test(text)?'PayPal':/girocard|ec-?cash|karte|visa|mastercard|maestro|kontaktlos|lastschrift/i.test(text)?'Girokonto':/\bbar\b|r[üu]ckgeld/i.test(text)?'Bar':null;
+  return {betrag, datum, konto, was, topf:rateTopf(was,kopf)||rateTopf('',text)};
+}
+function uebernehmen(r){
+  if (r.betrag>0) $('#kAmt').value=r.betrag.toFixed(2).replace('.',',');
+  if (r.was) $('#kWas').value=r.was;
+  if (r.konto && K().konten.includes(r.konto)) setKonto(r.konto);
+  if (r.datum) $('#kDate').value=r.datum;
+  if (r.topf && kTyp==='aus') $('#kKat').value=r.topf;
+  updDebtWrap(); updEin();
+}
+$('#kFrei').addEventListener('input',()=>{ const r=parseText($('#kFrei').value); if (r.ein && kTyp==='aus') setTyp('ein'); uebernehmen(r); });
+
+// ---------- Beleg fotografieren ----------
+function kStatus(t,bad){ const s=$('#kFotoStatus'); s.textContent=t; s.classList.toggle('err',!!bad); }
+function showFoto(url){
+  kFotoUrl=url; const i=$('#kFoto'); i.hidden=!url; i.classList.remove('gross');
+  if (url) i.src=url; else i.removeAttribute('src');
+  $('#kFotoText').textContent = url ? 'Anderes Foto' : 'Beleg fotografieren';
+}
+async function ladeBild(file){
+  const u=URL.createObjectURL(file), i=new Image();
+  try{ await new Promise((ok,no)=>{ i.onload=ok; i.onerror=()=>no(new Error('bild')); i.src=u; }); return i; }
+  finally{ setTimeout(()=>URL.revokeObjectURL(u),10000); }
+}
+function zuCanvas(img,max){
+  const f=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*f); c.height=Math.round(img.naturalHeight*f);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+  x.drawImage(img,0,0,c.width,c.height); return c;
+}
+// Die Texterkennung liegt in ocr/ und läuft komplett auf dem Gerät. Sie lädt erst beim ersten Foto.
+let ocrP;
+const ocr = () => ocrP || (ocrP=(async()=>{
+  if (!window.Tesseract) await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='ocr/tesseract.min.js'; s.onload=ok; s.onerror=()=>{ s.remove(); no(new Error('laden')); }; document.head.appendChild(s); });
+  const p=f=>new URL('ocr/'+f,document.baseURI).href;
+  const w=await Tesseract.createWorker('deu',1,{workerPath:p('worker.min.js'),corePath:p('tesseract-core-simd-lstm.wasm.js'),langPath:p('').replace(/\/$/,''),workerBlobURL:false,cacheMethod:'none',errorHandler:()=>{}});
+  await w.setParameters({preserve_interword_spaces:'1'});
+  return w;
+})().catch(e=>{ ocrP=null; throw e; }));
+$('#kFotoBtn').addEventListener('click',()=>$('#kFotoFile').click());
+$('#kFoto').addEventListener('click',()=>$('#kFoto').classList.toggle('gross'));
+$('#kFotoFile').addEventListener('change',async ev=>{
+  const f=ev.target.files[0]; ev.target.value=''; if (!f) return;
+  const job=++kJob; let img;
+  try{ img=await ladeBild(f); }
+  catch(e){ if (job===kJob) kStatus('Dieses Bild lässt sich nicht öffnen.',true); return; }
+  if (job!==kJob) return;
+  showFoto(zuCanvas(img,1400).toDataURL('image/jpeg',.7));
+  if (kEditId || kTyp!=='aus') return kStatus('Foto hinzugefügt.');
+  kStatus('Beleg wird gelesen …');
+  try{
+    const w=await ocr(), bild=zuCanvas(img,2200);
+    const lies=async modus=>{ await w.setParameters({tessedit_pageseg_mode:modus}); return parseBeleg((await w.recognize(bild)).data.text); };
+    let r=await lies('6'); // ein Textblock: hält Name und Preis in einer Zeile zusammen, passt für Kassenzettel
+    if (job===kJob && !(r.betrag>0)){ const z=await lies('11'); if (z.betrag>0) r={...z,was:r.was||z.was,datum:r.datum||z.datum}; } // verstreuter Text, für Fotos mit viel Hintergrund
+    if (job!==kJob) return;
+    const gefunden=r.betrag>0, gelesen=r.betrag;
+    // Selbst Eingetragenes nicht überschreiben
+    if ($('#kAmt').value.trim()) r.betrag=NaN;
+    if ($('#kWas').value.trim()){ r.was=''; r.topf=null; }
+    if (kDatumSelbst) r.datum=null;
+    uebernehmen(r);
+    kStatus(gefunden?`Gelesen: ${fmt(gelesen)}. Bitte mit dem Beleg vergleichen, einzelne Ziffern können falsch sein.`:'Betrag nicht erkannt. Bitte trag ihn selbst ein.',!gefunden);
+  }catch(e){ if (job===kJob) kStatus('Beleg konnte nicht gelesen werden. Das Foto bleibt, bitte trag den Betrag selbst ein.',true); }
+});
 function updDebtWrap(){ $('#kDebtWrap').hidden = !(kTyp==='aus' && $('#kKat').value==='Schulden' && S.debts.length); }
 document.querySelectorAll('#kTyp button').forEach(b=>b.addEventListener('click',()=>setTyp(b.dataset.t)));
-$('#kKat').addEventListener('change',updDebtWrap);
+$('#kKat').addEventListener('change',()=>{ updDebtWrap(); updEin(); });
 function fillSelect(sel, items, val){ sel.innerHTML=items.map(i=>`<option value="${esc(i.v??i)}">${esc(i.l??i)}</option>`).join(''); if(val!=null) sel.value=val; }
-function openEntry(id){
-  kEditId=id||null; const e=K().eintraege.find(x=>x.id===id);
+function openEntry(id,typ){
+  kEditId=id||null; kMonat=''; kEinSelbst=false; kDatumSelbst=false; const e=K().eintraege.find(x=>x.id===id);
   $('#kDlgTitle').textContent = e?'Eintrag bearbeiten':'Neuer Eintrag';
   $('#kDel').hidden=!e;
-  const kats=[...K().kategorien]; if (e && !kats.includes(e.kategorie)) kats.push(e.kategorie);
-  fillSelect($('#kKat'), kats, e?.kategorie||'Essen');
+  const kats=[...K().kategorien]; if (e?.typ==='ein' && !kats.includes(EINNAHME)) kats.unshift(EINNAHME);
+  if (e && !kats.includes(e.kategorie)) kats.push(e.kategorie);
+  fillSelect($('#kKat'), kats.map(k=>k===EINNAHME?{v:k,l:'– kein Topf –'}:k), e?.kategorie||'Essen');
   const konten=[...K().konten]; if (e?.konto && !konten.includes(e.konto)) konten.push(e.konto);
-  fillSelect($('#kKonto'), konten, e?.konto||konten[0]);
+  $('#kKonto').innerHTML=konten.map(k=>`<button type="button" class="sm" data-k="${esc(k)}">${esc(kontoLabel(k))}</button>`).join('');
+  setKonto(e?.konto||konten[0]);
   const linked = e?.paymentId ? S.payments.find(p=>p.id===e.paymentId)?.debtId : null;
   fillSelect($('#kDebt'), [{v:'',l:'– keine Zahlung buchen –'}, ...orderDebts(S.debts.filter(d=>d.saldo>0.005||d.id===linked),S.plan.methode).map(d=>({v:d.id,l:`${d.name} (${fmt(d.saldo)})`}))], linked||'');
   $('#kAmt').value=e?numStr(e.betrag):''; $('#kWas').value=e?.was||'';
-  const td=today(); $('#kDate').value = e?.datum || (td.startsWith(curMonth)?td:curMonth+'-01');
-  setTyp(e?.typ||'aus');
+  const td=today(); $('#kDate').value = e?.datum || (typ||td.startsWith(curMonth)?td:curMonth+'-01');
+  setTyp(e?.typ||typ||'aus');
+  $('#kFreiWrap').hidden=!!e; $('#kFrei').value=''; kStatus(''); showFoto(null);
+  const job=++kJob;
+  if (e?.foto) getFoto(e.foto).then(u=>{ if (job!==kJob) return; if (u) showFoto(u); else kStatus('Das Foto ist auf diesem Gerät nicht vorhanden.',true); }).catch(()=>{});
+  $('#kDlg').returnValue='';
   $('#kDlg').showModal();
 }
 function unlinkPayment(e){
@@ -1008,16 +1278,18 @@ function unlinkPayment(e){
 }
 $('#addEntry').addEventListener('click',()=>openEntry(null));
 $('#kDlg').addEventListener('close',()=>{
+  kJob++; // laufende Texterkennung verwerfen
+  const foto=kFotoUrl; showFoto(null);
   const v=$('#kDlg').returnValue, e=K().eintraege.find(x=>x.id===kEditId);
   if (v==='delete' && e){
     if (!confirm(`Eintrag über ${fmt(e.betrag)} löschen?${e.paymentId?' Die zugehörige Schuldenzahlung wird ebenfalls gelöscht.':''}`)) return;
-    unlinkPayment(e); K().eintraege=K().eintraege.filter(x=>x!==e); save(); toast('Gelöscht'); return;
+    unlinkPayment(e); unlinkEin(e); K().eintraege=K().eintraege.filter(x=>x!==e); save(); pruneFotos(); toast('Gelöscht'); return;
   }
   if (v!=='save') return;
   const amt=num($('#kAmt').value); if (isNaN(amt)||amt<=0){ toast('Bitte gültigen Betrag eingeben'); return; }
-  const data={typ:kTyp, betrag:round2(amt), was:$('#kWas').value.trim(), kategorie:$('#kKat').value, konto:$('#kKonto').value, datum:$('#kDate').value||today()};
+  const data={typ:kTyp, betrag:round2(amt), was:$('#kWas').value.trim(), kategorie:$('#kKat').value, konto:kKontoVal, datum:$('#kDate').value||today()};
   let entry=e;
-  if (entry){ unlinkPayment(entry); Object.assign(entry,data); }
+  if (entry){ unlinkPayment(entry); unlinkEin(entry); Object.assign(entry,data); }
   else { entry={id:uid(), created:new Date().toISOString(), ...data}; K().eintraege.push(entry); }
   let msg='Eingetragen';
   const debtId=$('#kDebt').value;
@@ -1030,9 +1302,17 @@ $('#kDlg').addEventListener('close',()=>{
       msg = before>0.005 && d.saldo<=0.005 ? `${d.name} ist abbezahlt` : `Eingetragen, ${d.name}: noch ${fmt(d.saldo)}`;
     }
   }
+  if (data.typ==='ein' && data.kategorie===EINNAHME) linkEin(entry,$('#kEin').value);
   curMonth=data.datum.slice(0,7);
   save(); toast(msg);
+  if (foto) speichereFoto(entry,foto);
 });
+
+async function speichereFoto(entry,url){
+  const alt=entry.foto, id=alt||uid();
+  try{ await putFoto(id,url); if (!alt){ entry.foto=id; save(); } }
+  catch(e){ toast('Eingetragen, aber das Foto konnte nicht gespeichert werden.'); }
+}
 
 // ---------- Budget ----------
 const STUFEN=[['frist','1 · Fristen & Pflicht'],['leben','2 · Leben (Essen, Wohnen, Mobilität)'],['rate','2 · Raten'],['aufschub','3 · Aufgeschoben'],['rest','3 · Rest']];
@@ -1198,18 +1478,76 @@ $('#ngDlg').addEventListener('close',()=>{
   toast(!wasDone && a>=z ? 'Baby Step 1 geschafft' : 'Gespeichert');
 });
 
+// ---------- Monats-Check ----------
+function checkDatum(y,m,tag){ return isoTag(y,m+1, tag==='ende' ? new Date(y,m+1,0).getDate() : +tag); }
+function letzterCheckTag(){ // letzter Erinnerungstag, der heute oder früher liegt
+  const n=new Date(), y=n.getFullYear(), m=n.getMonth(), d=checkDatum(y,m,S.meta.checkTag);
+  if (d<=today()) return d;
+  const v=new Date(y,m-1,1); return checkDatum(v.getFullYear(),v.getMonth(),S.meta.checkTag);
+}
+const checkFaellig = () => !!S.meta.checkTag && (S.debts.length>0||K().eintraege.length>0) && !!S.meta.lastCheck && S.meta.lastCheck<letzterCheckTag();
+// Ab dem 15. wird der nächste Monat geplant, davor der laufende, falls er noch leer ist.
+function planMonat(){
+  const m=today().slice(0,7), b=B(m), leer=!b||!(b.posten.length||b.einnahmen.length);
+  return leer && +today().slice(8)<15 ? m : shiftMonth(m,1);
+}
+const monName = m => monFmt.format(new Date(m+'-01T12:00'));
+function renderCheck(){
+  $('#checkCard').hidden=!checkFaellig();
+  const t=S.meta.checkTag; $('#remTag').value=t;
+  $('#remCal').hidden=!t; if (t) $('#remLink').href=`erinnerung-${t}.ics`;
+  $('#remInfo').textContent = t ? 'Ab diesem Tag steht der Monats-Check beim Öffnen der App ganz oben.' : 'Du wirst nicht erinnert.';
+}
+$('#remTag').addEventListener('change',()=>{ S.meta.checkTag=$('#remTag').value; save(); toast('Gespeichert'); });
+$('#checkSkip').addEventListener('click',()=>{ S.meta.lastCheck=today(); save(); });
+let cMonat='';
+function openCheck(){
+  const zeile=(id,name,wert)=>`<div class="row"><label for="c_${id}">${esc(name)}</label><input id="c_${id}" data-id="${id}" inputmode="decimal" value="${numStr(wert)}"></div>`;
+  $('#cDebts').innerHTML = (active().length?'<div class="daylabel">Schulden: offener Stand (€)</div>':'')
+    + orderDebts(active(),S.plan.methode).map(d=>zeile(d.id,d.name,d.saldo)).join('')
+    + '<div class="daylabel">Erspartes (€)</div>' + zeile('ng','Notgroschen',S.notgroschen.aktuell);
+  cMonat=planMonat(); $('#cPlan').textContent=`Speichern und ${monName(cMonat)} planen`;
+  $('#cDlg').returnValue=''; $('#cDlg').showModal();
+}
+$('#checkStart').addEventListener('click',openCheck);
+$('#checkNow').addEventListener('click',openCheck);
+$('#cDebts').addEventListener('input',e=>e.target.setCustomValidity(''));
+$('#cForm').addEventListener('submit',e=>{
+  if (e.submitter?.value==='cancel') return;
+  const bad=[...document.querySelectorAll('#cDebts input')].find(i=>!(num(i.value)>=0));
+  if (bad){ e.preventDefault(); bad.setCustomValidity('Bitte einen Betrag eingeben, z. B. 120,50'); bad.reportValidity(); }
+});
+$('#cDlg').addEventListener('close',()=>{
+  const v=$('#cDlg').returnValue; if (v!=='save' && v!=='plan') return;
+  let n=0;
+  for (const i of document.querySelectorAll('#cDebts input')){
+    if (i.value===i.defaultValue) continue;
+    const w=round2(num(i.value)); n++;
+    if (i.dataset.id==='ng'){ S.notgroschen.aktuell=w; continue; }
+    const d=S.debts.find(x=>x.id===i.dataset.id); if (d){ d.saldo=w; d.ursprung=Math.max(d.ursprung||0,w); }
+  }
+  S.meta.lastCheck=today();
+  if (v==='plan'){
+    curMonth=cMonat; const b=B(cMonat), pm=prevPlanMonth(cMonat);
+    const leer=!b||!(b.posten.length||b.einnahmen.length);
+    if (leer && pm) copyPlan(pm,cMonat); else { save(); toast('Monats-Check erledigt'); }
+    setView('budget'); go('kasse');
+  } else { save(); toast(n?'Gespeichert, Monats-Check erledigt':'Alles aktuell, Monats-Check erledigt'); }
+});
+
 // ---------- Export / Import ----------
 async function exportData(){
   S.meta.lastExport=new Date().toISOString();
-  const json=JSON.stringify(S,null,2);
+  let fotos={}, ohne=false; try{ fotos=await allFotos(); }catch(e){ ohne=true; }
+  const json=JSON.stringify({...S,fotos},null,2);
   const name=`schuldenfrei-backup-${today()}.json`;
   const file=new File([json],name,{type:'application/json'});
   try{
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Schuldenfrei Backup'}); save(); toast('Backup erstellt'); return; }
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Schuldenfrei Backup'}); save(); toast(ohne?'Backup erstellt, aber ohne Fotos':'Backup erstellt'); return; }
   }catch(e){ if (e.name==='AbortError'){ S.meta.lastExport=load().meta.lastExport; return; } }
   const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
-  save(); toast('Backup heruntergeladen');
+  save(); toast(ohne?'Backup heruntergeladen, aber ohne Fotos':'Backup heruntergeladen');
 }
 $('#exportBtn').addEventListener('click',exportData);
 $('#importBtn').addEventListener('click',()=>$('#importFile').click());
@@ -1219,7 +1557,11 @@ $('#importFile').addEventListener('change',async e=>{
     const d=JSON.parse(await f.text());
     if (!d || !Array.isArray(d.debts)) throw new Error('format');
     if (!confirm(`Backup mit ${d.debts.length} Schulden und ${(d.payments||[]).length} Zahlungen importieren? Deine aktuellen Daten werden ersetzt.`)) return;
-    S=migrate(d); save(); toast('Backup importiert');
+    const fotos=d.fotos||{}; delete d.fotos;
+    S=migrate(d); S.meta.lastCheck=S.meta.lastCheck||today(); save();
+    try{ for (const [id,u] of Object.entries(fotos)) if (/^data:image\/jpeg;base64,/.test(u)) await putFoto(id,u); toast('Backup importiert'); }
+    catch(err){ toast('Backup importiert, aber nicht alle Fotos'); }
+    pruneFotos();
   }catch(err){ toast('Das ist keine gültige Backup-Datei'); }
 });
 
@@ -1279,7 +1621,7 @@ showClaude();
 $('#wipeBtn').addEventListener('click',()=>{
   if (!confirm('Wirklich ALLE Daten löschen? Das kann nicht rückgängig gemacht werden. Mach vorher ein Backup.')) return;
   if (!confirm('Ganz sicher?')) return;
-  S=blank(); save(); go('home'); toast('Alle Daten gelöscht');
+  S=blank(); S.meta.lastCheck=today(); save(); pruneFotos(); go('home'); toast('Alle Daten gelöscht');
 });
 
 // ---------- Toast ----------
@@ -1287,10 +1629,18 @@ let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add
 
 // ---------- Start ----------
 document.addEventListener('touchstart',()=>{},{passive:true});
-render();
+// Erste Erinnerung erst am nächsten gewählten Tag, nicht sofort nach dem Update
+if (!S.meta.lastCheck) S.meta.lastCheck=today();
+// Nur speichern, wenn wirklich Daten geladen wurden: sonst könnte ein Lesefehler den Bestand überschreiben
+if (S.debts.length||S.kasse.eintraege.length) save(); else render();
 setView(kView);
 let startTab='home'; try{ startTab=sessionStorage.getItem('tab')||'home'; }catch(e){}
 go(TITLES[startTab]?startTab:'home');
+// Android: langer Druck auf das App-Symbol öffnet direkt die Eingabe (siehe shortcuts im Manifest)
+const neu=new URLSearchParams(location.search).get('neu');
+if (neu==='aus'||neu==='ein'){ history.replaceState(null,'',location.pathname); openEntry(null,neu); }
+// Bleibt die App im Hintergrund offen, beim Zurückkehren neu prüfen, ob der Monats-Check fällig ist
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) renderCheck(); });
 if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
