@@ -146,6 +146,7 @@ p{margin:6px 0}
 .status{font-size:14px;font-weight:600;color:var(--accent)}
 .status:not(:empty){margin-top:10px}
 .status.err{color:var(--warn)}
+#geldCard .big{margin-bottom:8px}
 .quick{display:flex;gap:8px;margin-top:8px}
 .quick button{flex:1 1 auto;padding:11px 10px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -155,10 +156,10 @@ p{margin:6px 0}
 #kFoto[hidden]{display:none}
 #kFoto.gross{max-height:none;cursor:zoom-out}
 a.btn{display:block;text-align:center;text-decoration:none}
-#cDebts input{text-align:right}
-#cDebts .row label{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
-#cDebts .row input{width:140px;flex:none}
-#cDebts .row{margin-top:8px}
+.betraege input{text-align:right}
+.betraege .row label{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.betraege .row input{width:140px;flex:none}
+.betraege .row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -183,6 +184,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
         <button data-neu="ein"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Geld bekommen</button>
       </div>
     </div>
+    <div class="card" id="geldCard"></div>
     <div class="card hero">
       <h2>Restschuld gesamt</h2>
       <div class="big" id="totalDebt">0 €</div>
@@ -268,7 +270,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
       </div>
       <div class="card">
         <div class="row"><h2>Ausgaben-Plan</h2><span class="small muted" id="bDone"></span></div>
-        <p class="small muted">Reihenfolge: zuerst Fristen und das Lebensnotwendige (Essen, Wohnen, Mobilität), dann Raten, dann der Rest.</p>
+        <p class="small muted">Was du abhakst, kommt automatisch ins Kassenbuch. Reihenfolge: zuerst Fristen und das Lebensnotwendige (Essen, Wohnen, Mobilität), dann Raten, dann der Rest.</p>
         <div id="postenList"></div>
         <div class="btns"><button class="primary block" id="addPosten">+ Posten</button></div>
       </div>
@@ -415,7 +417,9 @@ a.btn{display:block;text-align:center;text-decoration:none}
   <input id="pAmt" inputmode="decimal" required>
   <label for="pDate">Datum</label>
   <input id="pDate" type="date" required>
-  <div class="hint">Tipp: Zahlungen im Kassenbuch (Topf „Schulden“) landen automatisch auch hier.</div>
+  <label for="pKonto">Bezahlt mit</label>
+  <select id="pKonto"></select>
+  <div class="hint">Die Zahlung kommt damit auch ins Kassenbuch. Steht sie dort schon, wähle „Nicht ins Kassenbuch“.</div>
   <label for="pNote">Notiz (optional)</label>
   <input id="pNote" placeholder="z. B. Sondertilgung Weihnachtsgeld">
   <div class="btns">
@@ -480,10 +484,10 @@ a.btn{display:block;text-align:center;text-decoration:none}
   <input id="poWann" placeholder="z. B. 01., Dauerauftrag">
   <label for="poTopf">Topf im Kassenbuch</label>
   <select id="poTopf"></select>
-  <div class="hint">Für variable Ausgaben wie Essen oder Tanken. Der Betrag wird das Budget dieses Topfs.</div>
+  <div class="hint">Für variable Ausgaben wie Essen oder Tanken. Der Betrag wird das Budget dieses Topfs. Beim Abhaken fragt die App, ob der ganze Betrag ins Kassenbuch soll.</div>
   <label for="poDebt">Gehört zu Schuld</label>
   <select id="poDebt"></select>
-  <div class="hint">Beim Abhaken wird die Rate automatisch als Zahlung bei der Schuld gebucht. Dann nicht zusätzlich im Kassenbuch eintragen.</div>
+  <div class="hint">Beim Abhaken wird die Rate automatisch bei der Schuld und im Kassenbuch gebucht.</div>
   <label for="poNote">Notiz</label>
   <textarea id="poNote" rows="2"></textarea>
   <div class="btns">
@@ -507,11 +511,42 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </div>
 </form></dialog>
 
+<!-- Dialog: Geldstand -->
+<dialog id="gDlg"><form method="dialog" id="gForm">
+  <h3>Wie viel hast du gerade?</h3>
+  <p class="muted small">Zähl dein Bargeld und schau in deine Bank-App. Ab jetzt rechnet die App jeden neuen Eintrag mit.</p>
+  <div class="betraege" id="gFelder"></div>
+  <div class="hint">Im Dispo? Schreib ein Minus davor, z. B. -250. Einträge mit einem älteren Datum ändern den Stand nicht, sie stecken schon darin.</div>
+  <div class="btns">
+    <button value="save" class="primary">Speichern</button>
+    <button value="cancel" formnovalidate>Abbrechen</button>
+  </div>
+</form></dialog>
+
+<!-- Dialog: Abheben / Einzahlen -->
+<dialog id="uDlg"><form method="dialog">
+  <h3>Abheben oder einzahlen</h3>
+  <div class="seg" id="uTyp" style="margin-top:10px">
+    <button type="button" data-u="ab">Abgehoben</button>
+    <button type="button" data-u="ein">Eingezahlt</button>
+  </div>
+  <p class="hint" id="uText"></p>
+  <label for="uAmt">Betrag (€)</label>
+  <input id="uAmt" inputmode="decimal" required placeholder="z. B. 50">
+  <label for="uDate">Datum</label>
+  <input id="uDate" type="date" required>
+  <div class="btns">
+    <button value="save" class="primary">Speichern</button>
+    <button value="cancel" formnovalidate>Abbrechen</button>
+    <button value="delete" class="danger" id="uDel" formnovalidate>Löschen</button>
+  </div>
+</form></dialog>
+
 <!-- Dialog: Monats-Check -->
 <dialog id="cDlg"><form method="dialog" id="cForm">
   <h3>Monats-Check</h3>
   <p class="muted small">Vergleiche die Beträge mit deinen Konten und Briefen. Ändere nur, was nicht mehr stimmt.</p>
-  <div id="cDebts"></div>
+  <div class="betraege" id="cDebts"></div>
   <p class="small">Neue Schuld dazugekommen? Trag sie danach unter „Schulden“ ein.</p>
   <div class="btns">
     <button value="plan" class="primary" id="cPlan"></button>
@@ -683,7 +718,7 @@ const blank = () => ({
   notgroschen:{aktuell:0, ziel:1000},
   plan:{methode:'schneeball', extra:0},
   budget:{},
-  kasse:{kategorien:['Essen','Tanken','Abos','Geschenke','Fixkosten','Schulden','Sonstiges'], konten:['Girokonto','Bar','PayPal','Sonstiges'], budgets:{}, eintraege:[]},
+  kasse:{kategorien:['Essen','Tanken','Abos','Geschenke','Fixkosten','Schulden','Sonstiges'], konten:['Girokonto','Bar','PayPal','Sonstiges'], budgets:{}, eintraege:[], stand:{}},
   meta:{created:new Date().toISOString(), lastExport:null, checkTag:'1', lastCheck:null}
 });
 let S = load();
@@ -791,7 +826,7 @@ function currentStep(){
 
 // ---------- Render ----------
 function render(){
-  renderCheck(); renderHome(); renderDebts(); renderPlan(); renderMore(); renderKasse(); renderBudget();
+  renderCheck(); renderGeld(); renderHome(); renderDebts(); renderPlan(); renderMore(); renderKasse(); renderBudget();
 }
 function pct(a,b){ return b>0 ? Math.max(0,Math.min(100,a/b*100)) : 0; }
 
@@ -918,9 +953,10 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 
 // Delegierte Klicks
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-toggle],[data-more],[data-delmore],[data-pay],[data-edit],[data-delpay],[data-go],[data-editk],[data-chkp],[data-chke],[data-editp],[data-edite],[data-neu]'); if(!t) return;
+  const t=e.target.closest('[data-toggle],[data-more],[data-delmore],[data-pay],[data-edit],[data-delpay],[data-go],[data-editk],[data-chkp],[data-chke],[data-editp],[data-edite],[data-neu],[data-geld]'); if(!t) return;
+  if (t.dataset.geld){ t.dataset.geld==='um' ? openUm(null) : openGeld(); return; }
   if (t.dataset.neu){ openEntry(null,t.dataset.neu); return; }
-  if (t.dataset.editk){ openEntry(t.dataset.editk); return; }
+  if (t.dataset.editk){ K().eintraege.find(x=>x.id===t.dataset.editk)?.typ==='um' ? openUm(t.dataset.editk) : openEntry(t.dataset.editk); return; }
   if (t.dataset.chkp){ togglePosten(t.dataset.chkp); return; }
   if (t.dataset.chke){ toggleEin(t.dataset.chke); return; }
   if (t.dataset.editp){ openPosten(t.dataset.editp); return; }
@@ -944,6 +980,7 @@ function openDebt(id){
   $('#dSaldo').value=d?numStr(d.saldo):''; $('#dOrig').value=d?numStr(d.ursprung):'';
   $('#dZins').value=d?numStr(d.zins):''; $('#dRate').value=d?numStr(d.mindestrate):'';
   $('#dStatus').value=d?.status||'läuft'; $('#dNote').value=d?.notiz||'';
+  $('#debtDlg').returnValue='';
   $('#debtDlg').showModal();
 }
 $('#addDebt').addEventListener('click',()=>openDebt(null));
@@ -975,6 +1012,7 @@ function openPay(id){
   payId=id; const d=S.debts.find(x=>x.id===id);
   $('#payFor').textContent=`${d.name} · noch ${fmt(d.saldo)}`;
   $('#pAmt').value=d.mindestrate?numStr(d.mindestrate):''; $('#pDate').value=today(); $('#pNote').value='';
+  fillSelect($('#pKonto'), [...K().konten.map(k=>({v:k,l:kontoLabel(k)})),{v:'',l:'Nicht ins Kassenbuch'}], K().konten[0]);
   $('#payDlg').returnValue='';
   $('#payDlg').showModal();
 }
@@ -982,16 +1020,19 @@ $('#payDlg').addEventListener('close',()=>{
   if ($('#payDlg').returnValue!=='save') return;
   const amt=num($('#pAmt').value); if (isNaN(amt)||amt<=0){ toast('Bitte gültigen Betrag eingeben'); return; }
   const d=S.debts.find(x=>x.id===payId); if(!d) return;
-  S.payments.push({id:uid(), debtId:d.id, betrag:round2(amt), datum:$('#pDate').value||today(), notiz:$('#pNote').value.trim()});
-  const before=d.saldo; d.saldo=round2(Math.max(0,d.saldo-amt));
-  save();
-  toast(before>0.005 && d.saldo<=0.005 ? `${d.name} ist abbezahlt` : `Zahlung erfasst, noch ${fmt(d.saldo)}`);
+  const konto=$('#pKonto').value, notiz=$('#pNote').value.trim(), datum=$('#pDate').value||today();
+  const e={betrag:round2(amt), datum};
+  if (konto) neuerEintrag(Object.assign(e,{typ:'aus', was:d.name+(notiz?': '+notiz:''), kategorie:'Schulden', konto}));
+  const msg=zahleSchuld(e,d.id,notiz);
+  save(); toast(msg);
 });
 function delPay(id){
   const p=S.payments.find(x=>x.id===id); if(!p) return;
-  if (!confirm(`Zahlung über ${fmt(p.betrag)} löschen? Der Betrag wird der Schuld wieder zugerechnet.`)) return;
+  const eintrag=S.kasse.eintraege.some(e=>e.paymentId===id);
+  if (!confirm(`Zahlung über ${fmt(p.betrag)} löschen? Der Betrag wird der Schuld wieder zugerechnet.${eintrag?' Der Eintrag im Kassenbuch wird ebenfalls gelöscht.':''}`)) return;
   const d=S.debts.find(x=>x.id===p.debtId); if (d) d.saldo=round2(d.saldo+p.betrag);
   S.payments=S.payments.filter(x=>x.id!==id);
+  for (const e of S.kasse.eintraege) if (e.paymentId===id) loesePosten(e);
   S.kasse.eintraege=S.kasse.eintraege.filter(e=>e.paymentId!==id);
   for (const b of Object.values(S.budget||{})) for (const po of b.posten) if (po.paymentId===id) delete po.paymentId;
   save(); pruneFotos();
@@ -1029,6 +1070,7 @@ $('#debtSearch').addEventListener('input',renderDebts);
 let curMonth = today().slice(0,7);
 const K = () => S.kasse;
 const EINNAHME='Einnahme'; // Kategorie für Geldeingänge, die in keinen Topf gehören
+const GEPLANT='Geplanter Posten'; // abgehakte Posten ohne Topf
 const kontoLabel = k => k==='Girokonto' ? 'Bank' : k;
 const monthEntries = m => K().eintraege.filter(e => (e.datum||'').startsWith(m));
 const sum = a => a.reduce((x,e)=>x+e.betrag,0);
@@ -1036,7 +1078,7 @@ function shiftMonth(m,n){ const [y,mo]=m.split('-').map(Number); const d=new Dat
 function topfStats(m){
   const b=topfBudgets(m), es=monthEntries(m);
   const kats=[...K().kategorien, ...new Set(es.map(e=>e.kategorie).filter(k=>!K().kategorien.includes(k)))];
-  return kats.filter(k=>k!==EINNAHME).map(k=>{
+  return kats.filter(k=>k!==EINNAHME&&k!==GEPLANT).map(k=>{
     const aus=sum(es.filter(e=>e.kategorie===k&&e.typ==='aus')), ein=sum(es.filter(e=>e.kategorie===k&&e.typ==='ein'));
     const budget=b[k]||0; return {k,budget,aus,ein,rest:budget-aus+ein};
   }).filter(t=>t.budget||t.aus||t.ein);
@@ -1061,6 +1103,7 @@ function renderKasse(){
   let last='', out='';
   for (const e of sorted){
     if (e.datum!==last){ out+=`<div class="daylabel">${dayFmt.format(new Date(e.datum+'T12:00'))}</div>`; last=e.datum; }
+    if (e.typ==='um'){ out+=`<div class="entry" data-editk="${e.id}"><div><div>${e.konto==='Bar'?'Eingezahlt':'Abgehoben'}</div><div class="small muted">${esc(kontoLabel(e.konto))} → ${esc(kontoLabel(e.nach))}</div></div><div class="amt muted">${fmt(e.betrag)}</div></div>`; continue; }
     out+=`<div class="entry" data-editk="${e.id}"><div><div>${esc(e.was||e.kategorie)}</div><div class="small muted">${esc(e.kategorie)}${e.konto?' · '+esc(kontoLabel(e.konto)):''}${e.paymentId?' · als Zahlung gebucht':''}${e.foto?' · mit Beleg':''}</div></div>
       <div class="amt ${e.typ==='ein'?'pos':''}">${e.typ==='ein'?'+':'−'}${fmt(e.betrag)}</div></div>`;
   }
@@ -1081,6 +1124,92 @@ function setTyp(t){ kTyp=t; document.querySelectorAll('#kTyp button').forEach(b=
   updDebtWrap(); updEin(); }
 function setKonto(k){ kKontoVal=k; document.querySelectorAll('#kKonto button').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); }
 $('#kKonto').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if (b) setKonto(b.dataset.k); });
+
+// ---------- Eintrag, Schuld und Budget zusammenhalten ----------
+function neuerEintrag(e){ Object.assign(e,{id:uid(), created:new Date().toISOString()}); K().eintraege.push(e); return e; }
+function zahleSchuld(e, debtId, notiz){
+  const d=S.debts.find(x=>x.id===debtId); if (!d) return null;
+  const pid=uid(), before=d.saldo;
+  S.payments.push({id:pid, debtId:d.id, betrag:e.betrag, datum:e.datum, notiz:notiz??(e.was||'aus Kassenbuch')});
+  d.saldo=round2(Math.max(0,d.saldo-e.betrag)); if (e.id) e.paymentId=pid;
+  return before>0.005 && d.saldo<=0.005 ? `${d.name} ist abbezahlt` : `Eingetragen, ${d.name}: noch ${fmt(d.saldo)}`;
+}
+const allePosten = () => Object.values(S.budget||{}).flatMap(b=>b.posten);
+const eintragZu = id => id ? K().eintraege.find(e=>e.id===id) : undefined;
+// Der Eintrag verschwindet: den zugehörigen Posten wieder öffnen
+function loesePosten(e){ for (const p of allePosten()) if (p.entryId===e.id){ p.erledigt=false; delete p.entryId; } }
+// Gibt es die Buchung schon von Hand? Dann verwenden statt doppelt eintragen.
+function schonDa(typ, betrag, passt){
+  const e=K().eintraege.find(e=>e.typ===typ && Math.abs(e.betrag-betrag)<0.005 && (e.datum.startsWith(curMonth)||e.datum.startsWith(today().slice(0,7))) && passt(e));
+  return e && confirm(`„${e.was||e.kategorie}“ über ${fmt(e.betrag)} vom ${dayFmt.format(new Date(e.datum+'T12:00'))} steht schon im Kassenbuch. Ist es dieselbe Buchung?\n\nOK: vorhandenen Eintrag verwenden\nAbbrechen: zusätzlich eintragen`) ? e : null;
+}
+const kontoAus = t => { const k=/\bbar\b/i.test(t||'')?'Bar':/paypal/i.test(t||'')?'PayPal':''; return K().konten.includes(k)?k:K().konten[0]; };
+
+// ---------- Geldstand ----------
+const geldKonten = () => K().konten.filter(k=>k!=='Sonstiges');
+// Gezählter Stand plus alles, was danach passiert ist. Am selben Tag entscheidet, wann eingetragen wurde.
+function geldstand(k){
+  const st=K().stand[k]; if (!st) return null;
+  let n=st.betrag;
+  for (const e of K().eintraege){
+    if (e.datum>today() || e.datum<st.datum || (e.datum===st.datum && (e.created||'')<=st.zeit)) continue;
+    if (e.konto===k) n+=e.typ==='ein'?e.betrag:-e.betrag;
+    if (e.typ==='um' && e.nach===k) n+=e.betrag;
+  }
+  return round2(n);
+}
+function setzeStand(k,betrag){ K().stand[k]={betrag:round2(betrag), datum:today(), zeit:new Date().toISOString()}; }
+function renderGeld(){
+  const ks=geldKonten().map(k=>[k,geldstand(k)]).filter(x=>x[1]!==null);
+  $('#geldCard').innerHTML = !ks.length
+    ? `<h2>Dein Geld</h2><p class="small">Trag einmal ein, wie viel du bar und auf der Bank hast. Danach rechnet die App mit.</p><div class="btns"><button data-geld="stand">Stand eintragen</button></div>`
+    : `<h2>Dein Geld</h2><div class="big ${sumN(ks)<0?'neg':''}">${fmt(sumN(ks))}</div>`
+      + ks.map(([k,n])=>`<div class="pay"><span>${esc(kontoLabel(k))}</span><b class="${n<0?'neg':''}">${fmt(n)}</b></div>`).join('')
+      + `<div class="btns"><button class="sm" data-geld="um">Abheben / Einzahlen</button><button class="sm" data-geld="stand">Stand anpassen</button></div>`;
+}
+const sumN = ks => round2(ks.reduce((a,x)=>a+x[1],0));
+const betragsZeile = (id,name,wert,minus) => `<div class="row"><label for="f_${esc(id)}">${esc(name)}</label><input id="f_${esc(id)}" data-id="${esc(id)}" ${minus?'data-minus="1" autocomplete="off"':'inputmode="decimal"'} value="${numStr(wert)}"></div>`;
+// Prüft alle Betragsfelder beim Speichern. Minus nur bei Konten.
+function pruefeBetraege(form, leerOk){
+  form.addEventListener('input',e=>e.target.setCustomValidity(''));
+  form.addEventListener('submit',e=>{
+    if (e.submitter?.value==='cancel') return;
+    const bad=[...form.querySelectorAll('.betraege input')].find(i=>!(leerOk&&!i.value.trim()) && !(i.dataset.minus ? isFinite(num(i.value)) : num(i.value)>=0));
+    if (bad){ e.preventDefault(); bad.setCustomValidity('Bitte einen Betrag eingeben, z. B. 120,50'); bad.reportValidity(); }
+  });
+}
+function openGeld(){
+  $('#gFelder').innerHTML=geldKonten().map(k=>betragsZeile(k,kontoLabel(k),geldstand(k),true)).join('');
+  $('#gDlg').returnValue=''; $('#gDlg').showModal();
+}
+pruefeBetraege($('#gForm'),true);
+$('#gDlg').addEventListener('close',()=>{
+  if ($('#gDlg').returnValue!=='save') return;
+  for (const i of document.querySelectorAll('#gFelder input')){
+    if (i.value===i.defaultValue) continue;
+    if (!i.value.trim()) delete K().stand[i.dataset.id]; else setzeStand(i.dataset.id,num(i.value));
+  }
+  save(); toast('Gespeichert');
+});
+let uId=null, uTyp='ab';
+function setUm(t){ uTyp=t; document.querySelectorAll('#uTyp button').forEach(b=>b.classList.toggle('on',b.dataset.u===t)); $('#uText').textContent = t==='ab' ? 'Von der Bank in bar. Zählt nicht als Ausgabe.' : 'Bargeld auf die Bank. Zählt nicht als Einnahme.'; }
+document.querySelectorAll('#uTyp button').forEach(b=>b.addEventListener('click',()=>setUm(b.dataset.u)));
+function openUm(id){
+  uId=id; const e=eintragZu(id);
+  setUm(e?.konto==='Bar'?'ein':'ab'); $('#uAmt').value=e?numStr(e.betrag):''; $('#uDate').value=e?.datum||today(); $('#uDel').hidden=!e;
+  $('#uDlg').returnValue=''; $('#uDlg').showModal();
+}
+$('#uDlg').addEventListener('close',()=>{
+  const v=$('#uDlg').returnValue, e=eintragZu(uId);
+  if (v==='delete' && e){ K().eintraege=K().eintraege.filter(x=>x!==e); save(); toast('Gelöscht'); return; }
+  if (v!=='save') return;
+  const amt=num($('#uAmt').value); if (!(amt>0)){ toast('Bitte gültigen Betrag eingeben'); return; }
+  const [konto,nach]=uTyp==='ab'?['Girokonto','Bar']:['Bar','Girokonto'];
+  const data={typ:'um', betrag:round2(amt), konto, nach, was:'', kategorie:'Umbuchung', datum:$('#uDate').value||today()};
+  if (e) Object.assign(e,data); else neuerEintrag(data);
+  save(); toast(uTyp==='ab'?'Abhebung eingetragen':'Einzahlung eingetragen');
+});
+
 // Verknüpfung mit den Einnahmen im Budget. Vorauswahl: gleicher Name oder Betrag, sonst neu anlegen.
 function updEin(){
   $('#kEinWrap').hidden = !(kTyp==='ein' && $('#kKat').value===EINNAHME);
@@ -1088,6 +1217,7 @@ function updEin(){
   const m=($('#kDate').value||today()).slice(0,7);
   if (m!==kMonat){ kMonat=m; kEinSelbst=false; }
   const frei=(B(m)?.einnahmen||[]).filter(x=>x.id===e?.einId ? !e.einNeu : !x.erhalten);
+  const eigene=e?.einId && !e.einNeu && alleEin().find(x=>x.id===e.einId); if (eigene && !frei.includes(eigene)) frei.push(eigene);
   const before=sel.value;
   fillSelect(sel,[{v:'__neu',l:'Als zusätzliche Einnahme'},...frei.map(x=>({v:x.id,l:`${x.name} (${fmt(x.betrag)})`})),{v:'',l:'Nicht ins Budget'}]);
   if (kEinSelbst){ sel.value=before; return; }
@@ -1098,14 +1228,15 @@ function updEin(){
 $('#kEin').addEventListener('change',()=>{ kEinSelbst=true; });
 for (const id of ['#kWas','#kAmt','#kDate']) $(id).addEventListener('input',updEin);
 $('#kDate').addEventListener('input',()=>{ kDatumSelbst=true; });
+const alleEin = () => Object.values(S.budget||{}).flatMap(b=>b.einnahmen);
 function linkEin(entry, wahl){
   const m=entry.datum.slice(0,7), name=entry.was||'Einnahme';
   if (wahl==='__neu'){ const n={id:uid(), name, betrag:entry.betrag, erhalten:true}; ensureB(m).einnahmen.push(n); entry.einId=n.id; entry.einNeu=true; return; }
-  const x=B(m)?.einnahmen.find(x=>x.id===wahl); if (!x) return;
+  const x=alleEin().find(x=>x.id===wahl); if (!x) return;
   entry.einId=x.id; entry.einAlt=x.betrag; x.betrag=entry.betrag; x.erhalten=true;
 }
 function unlinkEin(e){
-  const b=e?.einId && B(e.datum.slice(0,7)), x=b && b.einnahmen.find(x=>x.id===e.einId);
+  const b=e?.einId && Object.values(S.budget||{}).find(b=>b.einnahmen.some(x=>x.id===e.einId)), x=b && b.einnahmen.find(x=>x.id===e.einId);
   if (x){ if (e.einNeu) b.einnahmen=b.einnahmen.filter(y=>y!==x); else { x.erhalten=false; if (e.einAlt!=null) x.betrag=e.einAlt; } }
   if (e){ delete e.einId; delete e.einNeu; delete e.einAlt; }
 }
@@ -1285,8 +1416,8 @@ $('#kDlg').addEventListener('close',()=>{
   const foto=kFotoUrl; showFoto(null);
   const v=$('#kDlg').returnValue, e=K().eintraege.find(x=>x.id===kEditId);
   if (v==='delete' && e){
-    if (!confirm(`Eintrag über ${fmt(e.betrag)} löschen?${e.paymentId?' Die zugehörige Schuldenzahlung wird ebenfalls gelöscht.':''}`)) return;
-    unlinkPayment(e); unlinkEin(e); K().eintraege=K().eintraege.filter(x=>x!==e); save(); pruneFotos(); toast('Gelöscht'); return;
+    if (!confirm(`Eintrag über ${fmt(e.betrag)} löschen?${e.paymentId?' Die zugehörige Schuldenzahlung wird ebenfalls gelöscht.':''}${allePosten().some(p=>p.entryId===e.id)?' Der Posten im Budget ist dann wieder offen.':''}`)) return;
+    unlinkPayment(e); unlinkEin(e); loesePosten(e); K().eintraege=K().eintraege.filter(x=>x!==e); save(); pruneFotos(); toast('Gelöscht'); return;
   }
   if (v!=='save') return;
   const amt=num($('#kAmt').value); if (isNaN(amt)||amt<=0){ toast('Bitte gültigen Betrag eingeben'); return; }
@@ -1297,13 +1428,7 @@ $('#kDlg').addEventListener('close',()=>{
   let msg='Eingetragen';
   const debtId=$('#kDebt').value;
   if (data.typ==='aus' && data.kategorie==='Schulden' && debtId){
-    const d=S.debts.find(x=>x.id===debtId);
-    if (d){
-      const pid=uid(); const before=d.saldo;
-      S.payments.push({id:pid, debtId:d.id, betrag:data.betrag, datum:data.datum, notiz:data.was||'aus Kassenbuch'});
-      d.saldo=round2(Math.max(0,d.saldo-data.betrag)); entry.paymentId=pid;
-      msg = before>0.005 && d.saldo<=0.005 ? `${d.name} ist abbezahlt` : `Eingetragen, ${d.name}: noch ${fmt(d.saldo)}`;
-    }
+    msg = zahleSchuld(entry,debtId) || msg;
   }
   if (data.typ==='ein' && data.kategorie===EINNAHME) linkEin(entry,$('#kEin').value);
   curMonth=data.datum.slice(0,7);
@@ -1384,24 +1509,51 @@ function copyPlan(from,to){
   save(); toast('Plan übernommen. Bitte Beträge prüfen.');
 }
 
-function bookPosten(p){
-  if (!(p.erledigt && p.debtId && p.betrag>0)) return null;
-  const d=S.debts.find(x=>x.id===p.debtId); if (!d) return null;
-  const pid=uid(), before=d.saldo;
-  S.payments.push({id:pid, debtId:d.id, betrag:p.betrag, datum:today(), notiz:p.name+' (Budget)'});
-  d.saldo=round2(Math.max(0,d.saldo-p.betrag)); p.paymentId=pid;
-  return before>0.005 && d.saldo<=0.005 ? `${d.name} ist abbezahlt` : `Erledigt, ${d.name}: noch ${fmt(d.saldo)}`;
+function bucheEintrag(p){
+  const debt=S.debts.find(d=>d.id===p.debtId), belegt=new Set(allePosten().map(x=>x.entryId).filter(Boolean));
+  let e=schonDa('aus',p.betrag,e=>!belegt.has(e.id) && (!e.paymentId || S.payments.find(x=>x.id===e.paymentId)?.debtId===p.debtId));
+  if (e){
+    p.entryId=e.id;
+    if (debt && !e.paymentId){ e.kategorie='Schulden'; return zahleSchuld(e,debt.id); }
+    return 'Erledigt, mit dem Eintrag verknüpft';
+  }
+  if (p.topf && !debt && !confirm(`Den ganzen Betrag von ${fmt(p.betrag)} als Ausgabe ins Kassenbuch eintragen?\n\nAbbrechen: nur abhaken, weil du die Einkäufe aus „${p.topf}“ einzeln einträgst.`)) return 'Erledigt';
+  e=neuerEintrag({typ:'aus', betrag:p.betrag, was:p.name, kategorie:debt?'Schulden':p.topf||GEPLANT, konto:kontoAus(p.wann), datum:today(), auto:true});
+  p.entryId=e.id;
+  return debt ? zahleSchuld(e,debt.id,p.name+' (Budget)') : `Erledigt, im Kassenbuch eingetragen (${kontoLabel(e.konto)})`;
+}
+// Nimmt die Buchung zurück. Von Hand angelegte Einträge bleiben im Kassenbuch stehen.
+function loescheAuto(e){ K().eintraege=K().eintraege.filter(x=>x!==e); pruneFotos(); }
+function stornoPosten(p){
+  const e=eintragZu(p.entryId);
+  if (e?.auto){ unlinkPayment(e); loescheAuto(e); }
+  unlinkPayment(p); delete p.entryId; // p.paymentId: Buchungen aus älteren App-Versionen
 }
 function togglePosten(id){
   const p=B(curMonth)?.posten.find(x=>x.id===id); if (!p) return;
-  p.erledigt=!p.erledigt;
-  let msg = p.erledigt ? 'Erledigt' : 'Wieder offen';
-  if (p.erledigt) msg = bookPosten(p) || msg; else unlinkPayment(p);
+  let msg='Wieder offen';
+  if (p.erledigt){ stornoPosten(p); p.erledigt=false; }
+  else { p.erledigt=true; msg = p.betrag>0 ? bucheEintrag(p) : 'Erledigt'; }
   save(); toast(msg);
 }
+const eintragZuEin = id => K().eintraege.find(e=>e.einId===id);
 function toggleEin(id){
-  const e=B(curMonth)?.einnahmen.find(x=>x.id===id); if (!e) return;
-  e.erhalten=!e.erhalten; save();
+  const x=B(curMonth)?.einnahmen.find(x=>x.id===id); if (!x) return;
+  let msg='Wieder offen';
+  if (x.erhalten){
+    const e=eintragZuEin(id);
+    if (e){ delete e.einNeu; unlinkEin(e); if (e.auto) loescheAuto(e); }
+    x.erhalten=false;
+  } else {
+    x.erhalten=true; msg='Erhalten';
+    if (x.betrag>0){
+      const e=schonDa('ein',x.betrag,e=>!e.einId && e.kategorie===EINNAHME)
+        || neuerEintrag({typ:'ein', betrag:x.betrag, was:x.name, kategorie:EINNAHME, konto:kontoAus(x.name), datum:today(), auto:true});
+      e.einId=x.id; e.einAlt=x.betrag;
+      msg=`Erhalten, im Kassenbuch eingetragen (${kontoLabel(e.konto)})`;
+    }
+  }
+  save(); toast(msg);
 }
 
 let poEditId=null;
@@ -1414,6 +1566,7 @@ function openPosten(id){
   fillSelect($('#poTopf'), [{v:'',l:'– kein Topf –'}, ...kats, {v:'__new',l:'+ Neuer Topf …'}], p?.topf||'');
   fillSelect($('#poDebt'), [{v:'',l:'– keine –'}, ...orderDebts(S.debts.filter(d=>d.saldo>0.005||d.id===p?.debtId),S.plan.methode).map(d=>({v:d.id,l:`${d.name} (${fmt(d.saldo)})`}))], p?.debtId||'');
   $('#poName').value=p?.name||''; $('#poAmt').value=p?numStr(p.betrag):''; $('#poWann').value=p?.wann||''; $('#poNote').value=p?.notiz||'';
+  $('#poDlg').returnValue='';
   $('#poDlg').showModal();
 }
 $('#poTopf').addEventListener('change',()=>{
@@ -1426,8 +1579,8 @@ $('#addPosten').addEventListener('click',()=>openPosten(null));
 $('#poDlg').addEventListener('close',()=>{
   const v=$('#poDlg').returnValue, b=ensureB(curMonth), p=b.posten.find(x=>x.id===poEditId);
   if (v==='delete' && p){
-    if (!confirm(`„${p.name}“ aus dem Plan löschen?${p.paymentId?' Die gebuchte Zahlung wird ebenfalls gelöscht.':''}`)) return;
-    unlinkPayment(p); b.posten=b.posten.filter(x=>x!==p); save(); toast('Gelöscht'); return;
+    if (!confirm(`„${p.name}“ aus dem Plan löschen?${p.paymentId||eintragZu(p.entryId)?.auto?' Die zugehörige Buchung wird ebenfalls gelöscht.':''}`)) return;
+    stornoPosten(p); b.posten=b.posten.filter(x=>x!==p); save(); toast('Gelöscht'); return;
   }
   if (v!=='save') return;
   const amt=num($('#poAmt').value), name=$('#poName').value.trim();
@@ -1435,7 +1588,18 @@ $('#poDlg').addEventListener('close',()=>{
   const topf=$('#poTopf').value==='__new'?'':$('#poTopf').value;
   const data={name, betrag:round2(amt), stufe:$('#poStufe').value, wann:$('#poWann').value.trim(), topf, debtId:$('#poDebt').value, notiz:$('#poNote').value.trim()};
   let msg='Gespeichert';
-  if (p){ unlinkPayment(p); Object.assign(p,data); msg=bookPosten(p)||msg; }
+  if (p){
+    const neu = p.betrag!==data.betrag || p.name!==data.name || p.debtId!==data.debtId || p.topf!==data.topf, e=eintragZu(p.entryId);
+    const alt = p.paymentId; // Buchung aus einer älteren App-Version, nur bei der Schuld
+    Object.assign(p,data);
+    if (neu && e?.auto){
+      unlinkPayment(e); Object.assign(e,{betrag:p.betrag, was:p.name, kategorie:p.debtId?'Schulden':p.topf||GEPLANT});
+      if (p.debtId) msg=zahleSchuld(e,p.debtId,p.name+' (Budget)')||msg;
+    } else if (neu && alt){
+      unlinkPayment(p); const z={id:'alt', betrag:p.betrag, datum:today(), was:p.name+' (Budget)'};
+      msg=zahleSchuld(z,p.debtId)||msg; if (z.paymentId) p.paymentId=z.paymentId;
+    }
+  }
   else b.posten.push({id:uid(), erledigt:false, ...data});
   save(); toast(msg);
 });
@@ -1446,16 +1610,26 @@ function openEin(id){
   $('#eiTitle').textContent = e ? 'Einnahme bearbeiten' : 'Neue Einnahme';
   $('#eiDel').hidden=!e;
   $('#eiName').value=e?.name||''; $('#eiAmt').value=e?numStr(e.betrag):'';
+  $('#eiDlg').returnValue='';
   $('#eiDlg').showModal();
 }
 $('#addEin').addEventListener('click',()=>openEin(null));
 $('#eiDlg').addEventListener('close',()=>{
   const v=$('#eiDlg').returnValue, b=ensureB(curMonth), e=b.einnahmen.find(x=>x.id===eiEditId);
-  if (v==='delete' && e){ b.einnahmen=b.einnahmen.filter(x=>x!==e); save(); toast('Gelöscht'); return; }
+  const eintrag=e && eintragZuEin(e.id);
+  if (v==='delete' && e){
+    if (eintrag?.auto && !confirm(`„${e.name}“ löschen? Der Eintrag im Kassenbuch wird ebenfalls gelöscht.`)) return;
+    if (eintrag){ delete eintrag.einNeu; unlinkEin(eintrag); if (eintrag.auto) loescheAuto(eintrag); }
+    b.einnahmen=b.einnahmen.filter(x=>x!==e); save(); toast('Gelöscht'); return;
+  }
   if (v!=='save') return;
   const amt=num($('#eiAmt').value), name=$('#eiName').value.trim();
   if (!name || isNaN(amt) || amt<0){ toast('Bitte Name und Betrag angeben'); return; }
-  if (e) Object.assign(e,{name, betrag:round2(amt)}); else b.einnahmen.push({id:uid(), name, betrag:round2(amt), erhalten:false});
+  if (e){
+    if (eintrag && e.betrag!==round2(amt)){ eintrag.betrag=round2(amt); if (!eintrag.einNeu) eintrag.einAlt=round2(amt); }
+    if (eintrag?.auto) eintrag.was=name;
+    Object.assign(e,{name, betrag:round2(amt)});
+  } else b.einnahmen.push({id:uid(), name, betrag:round2(amt), erhalten:false});
   save(); toast('Gespeichert');
 });
 $('#bStartRow').addEventListener('click',()=>{
@@ -1505,27 +1679,25 @@ $('#remTag').addEventListener('change',()=>{ S.meta.checkTag=$('#remTag').value;
 $('#checkSkip').addEventListener('click',()=>{ S.meta.lastCheck=today(); save(); });
 let cMonat='';
 function openCheck(){
-  const zeile=(id,name,wert)=>`<div class="row"><label for="c_${id}">${esc(name)}</label><input id="c_${id}" data-id="${id}" inputmode="decimal" value="${numStr(wert)}"></div>`;
-  $('#cDebts').innerHTML = (active().length?'<div class="daylabel">Schulden: offener Stand (€)</div>':'')
-    + orderDebts(active(),S.plan.methode).map(d=>zeile(d.id,d.name,d.saldo)).join('')
-    + '<div class="daylabel">Erspartes (€)</div>' + zeile('ng','Notgroschen',S.notgroschen.aktuell);
+  const konten=geldKonten().filter(k=>K().stand[k]);
+  $('#cDebts').innerHTML = (konten.length?'<div class="daylabel">Dein Geld (€)</div>':'')
+    + konten.map(k=>betragsZeile('konto:'+k,kontoLabel(k),geldstand(k),true)).join('')
+    + (active().length?'<div class="daylabel">Schulden: offener Stand (€)</div>':'')
+    + orderDebts(active(),S.plan.methode).map(d=>betragsZeile(d.id,d.name,d.saldo)).join('')
+    + '<div class="daylabel">Erspartes (€)</div>' + betragsZeile('ng','Notgroschen',S.notgroschen.aktuell);
   cMonat=planMonat(); $('#cPlan').textContent=`Speichern und ${monName(cMonat)} planen`;
   $('#cDlg').returnValue=''; $('#cDlg').showModal();
 }
 $('#checkStart').addEventListener('click',openCheck);
 $('#checkNow').addEventListener('click',openCheck);
-$('#cDebts').addEventListener('input',e=>e.target.setCustomValidity(''));
-$('#cForm').addEventListener('submit',e=>{
-  if (e.submitter?.value==='cancel') return;
-  const bad=[...document.querySelectorAll('#cDebts input')].find(i=>!(num(i.value)>=0));
-  if (bad){ e.preventDefault(); bad.setCustomValidity('Bitte einen Betrag eingeben, z. B. 120,50'); bad.reportValidity(); }
-});
+pruefeBetraege($('#cForm'));
 $('#cDlg').addEventListener('close',()=>{
   const v=$('#cDlg').returnValue; if (v!=='save' && v!=='plan') return;
   let n=0;
   for (const i of document.querySelectorAll('#cDebts input')){
     if (i.value===i.defaultValue) continue;
     const w=round2(num(i.value)); n++;
+    if (i.dataset.id.startsWith('konto:')){ setzeStand(i.dataset.id.slice(6),w); continue; }
     if (i.dataset.id==='ng'){ S.notgroschen.aktuell=w; continue; }
     const d=S.debts.find(x=>x.id===i.dataset.id); if (d){ d.saldo=w; d.ursprung=Math.max(d.ursprung||0,w); }
   }
@@ -1575,6 +1747,7 @@ function claudeText(){
   L.push(`Mein Stand aus der Schuldenfrei-App (${dayFmt.format(new Date())}):`,'');
   L.push(`Baby Step: ${currentStep()} – ${BABY[currentStep()-1][0]}`);
   L.push(`Notgroschen: ${fmt(ng.aktuell)} von ${fmt(ng.ziel)}`);
+  for (const k of geldKonten()) if (geldstand(k)!==null) L.push(`Geldstand ${kontoLabel(k)}: ${fmt(geldstand(k))}`);
   L.push(`Restschuld gesamt: ${fmt(totalSaldo())} (ursprünglich ${fmt(totalOrig())})`,'');
   L.push('Schulden:');
   if (!S.debts.length) L.push('- keine eingetragen');
@@ -1592,7 +1765,7 @@ function claudeText(){
     L.push('',`Kassenbuch ${monFmt.format(new Date(km+'-01T12:00'))}: Einnahmen ${fmt(sum(kes.filter(e=>e.typ==='ein')))}, Ausgaben ${fmt(sum(kes.filter(e=>e.typ==='aus')))}`);
     for (const t of topfStats(km)) L.push(`- Topf ${t.k}: ${t.budget?`Budget ${fmt(t.budget)}, `:''}ausgegeben ${fmt(t.aus)}${t.ein?`, rein ${fmt(t.ein)}`:''}${t.budget?`, Rest ${fmt(t.rest)}`:''}`);
     const ke=[...kes].sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,15);
-    if (ke.length){ L.push('Letzte Einträge:'); for (const e of ke) L.push(`- ${dayFmt.format(new Date(e.datum+'T12:00'))}: ${e.typ==='ein'?'+':'-'}${fmt(e.betrag)} ${e.was||''} [${e.kategorie}${e.konto?', '+e.konto:''}]`); }
+    if (ke.length){ L.push('Letzte Einträge:'); for (const e of ke) L.push(`- ${dayFmt.format(new Date(e.datum+'T12:00'))}: ${e.typ==='um'?'':e.typ==='ein'?'+':'-'}${fmt(e.betrag)} ${e.typ==='um'?(e.konto==='Bar'?'eingezahlt':'abgehoben'):e.was||''} [${e.kategorie}${e.konto?', '+e.konto:''}]`); }
   }
   const pays=[...S.payments].sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,10);
   if (pays.length){ L.push('','Letzte Zahlungen:'); for(const p of pays){const d=S.debts.find(x=>x.id===p.debtId); L.push(`- ${dayFmt.format(new Date(p.datum))}: ${fmt(p.betrag)} an ${d?d.name:'?'}${p.notiz?' ('+p.notiz+')':''}`);} }
