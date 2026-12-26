@@ -1,4 +1,9 @@
 [
+  {"version": 12, "punkte": [
+    "Du kannst deine Konten selbst anlegen, umbenennen und entfernen: unter „Mehr“ oder bei „Dein Geld“.",
+    "Beim Abheben und Einzahlen wählst du aus, um welches Konto es geht.",
+    "Hast du mehrere Konten? Prüfe einmal deinen Stand bei „Dein Geld“. Abhebungen wurden bisher manchmal keinem Konto abgezogen."
+  ]},
   {"version": 11, "punkte": [
     "Bei neuen Versionen siehst du, was neu ist, und die App hilft dir vorher beim Backup. Wann du aktualisierst, entscheidest du."
   ]},

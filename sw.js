@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App hochzählen, siehe CLAUDE.md
-const VERSION = 11;
+const VERSION = 12;
 const CACHE = 'schuldenfrei-v' + VERSION;
 // Texterkennung für Belege (ca. 5 MB): eigener Cache, damit sie nicht bei jedem Update neu lädt.
 // Nur hochzählen, wenn sich Dateien in ocr/ ändern.
