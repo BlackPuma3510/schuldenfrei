@@ -1,4 +1,4 @@
-const CACHE = 'schuldenfrei-v9';
+const CACHE = 'schuldenfrei-v10';
 // Texterkennung für Belege (ca. 5 MB): eigener Cache, damit sie nicht bei jedem Update neu lädt.
 // Nur hochzählen, wenn sich Dateien in ocr/ ändern.
 const OCR = 'schuldenfrei-ocr-1';
